@@ -10,6 +10,7 @@
 
 #include <math.h>
 
+#include <atomic>
 #include <cstdint>
 #include <utility>
 
@@ -26,6 +27,10 @@
 namespace {
 
 constexpr int64_t kThirtyMinutesInSeconds = 1800;
+
+// Allocates nonzero Animation ids that are not reused during the process
+// lifetime, including across page and Element lifecycles.
+std::atomic<int64_t> g_next_animation_id{1};
 
 }  // namespace
 
@@ -44,7 +49,27 @@ void SuppressSampleSideEffects(KeyframeEffect::KeyframeSampleResult& result) {
 }  // namespace
 
 Animation::Animation(const base::String& name)
-    : name_(name), keyframe_effect_(nullptr) {}
+    : name_(name),
+      id_(g_next_animation_id.fetch_add(1, std::memory_order_relaxed)),
+      keyframe_effect_(nullptr) {}
+
+fml::TimeDelta Animation::GetCurrentTime() const {
+  if (start_time_ == fml::TimePoint::Min() ||
+      start_time_ == GetAnimationDummyStartTime()) {
+    return fml::TimeDelta::Zero();
+  }
+  fml::TimePoint reference_time =
+      (state_ == State::kPause && pause_time_ != fml::TimePoint::Min())
+          ? pause_time_
+          : fml::TimePoint::Now();
+  fml::TimeDelta elapsed = reference_time - start_time_;
+  if (elapsed > total_paused_duration_) {
+    elapsed = elapsed - total_paused_duration_;
+  } else {
+    elapsed = fml::TimeDelta::Zero();
+  }
+  return elapsed < fml::TimeDelta::Zero() ? fml::TimeDelta::Zero() : elapsed;
+}
 
 void Animation::Play(bool play_handles_initial_frame) {
   if (state_ == State::kPlay) {

@@ -775,6 +775,64 @@ TEST_F(AnimationTest, TestDurationZero) {
   }
 }
 
+// CDP Animation: each Animation gets a stable, process-unique numeric id that
+// is never reused, so records cleared on navigation can never collide with
+// fresh ids.
+TEST_F(AnimationTest, IdIsUniqueAndNonZero) {
+  auto a1 = InitTestAnimation();
+  auto a2 = InitTestAnimation();
+  EXPECT_GT(a1->id(), 0);
+  EXPECT_GT(a2->id(), 0);
+  EXPECT_NE(a1->id(), a2->id());
+}
+
+// CDP Animation: the origin tags an animation's entry point so the Inspector
+// can map it to CSSAnimation / CSSTransition / WebAnimation. It defaults to
+// CSSAnimation (CSS @keyframes) and is settable by the manager.
+TEST_F(AnimationTest, OriginDefaultsToCSSAnimationAndIsSettable) {
+  auto a = InitTestAnimation();
+  EXPECT_EQ(a->GetOrigin(), animation::Animation::Origin::kCSSAnimation);
+  a->SetOrigin(animation::Animation::Origin::kCSSTransition);
+  EXPECT_EQ(a->GetOrigin(), animation::Animation::Origin::kCSSTransition);
+  a->SetOrigin(animation::Animation::Origin::kWebAnimation);
+  EXPECT_EQ(a->GetOrigin(), animation::Animation::Origin::kWebAnimation);
+}
+
+// CDP Animation.getCurrentTime: the timeline time is zero before the animation
+// has a real start time.
+TEST_F(AnimationTest, GetCurrentTimeIsZeroBeforeStart) {
+  auto a = InitTestAnimation();
+  EXPECT_EQ(a->GetCurrentTime(), fml::TimeDelta::Zero());
+}
+
+// CDP Animation.getCurrentTime is strictly read-only: querying it must not
+// advance, pause, restart, or otherwise mutate the animation's state, either
+// before start or after the first frame.
+TEST_F(AnimationTest, GetCurrentTimeIsReadOnly) {
+  auto a = InitTestAnimation();
+  auto data = InitAnimationData(lynx::base::String("test_animation"), 3000, 0,
+                                starlight::TimingFunctionData(), 1,
+                                starlight::AnimationFillModeType::kBoth,
+                                starlight::AnimationDirectionType::kNormal,
+                                starlight::AnimationPlayStateType::kRunning);
+  a->UpdateAnimationData(data);
+
+  // Before start: the query must not change state.
+  auto state_before = a->GetState();
+  EXPECT_EQ(a->GetCurrentTime(), fml::TimeDelta::Zero());
+  EXPECT_EQ(a->GetState(), state_before);
+
+  fml::TimePoint t0 =
+      fml::TimePoint::FromEpochDelta(fml::TimeDelta::FromSecondsF(1.0));
+  a->DoFrame(t0);
+
+  // After the first frame: current time is non-negative and the query must not
+  // mutate state.
+  auto state_after_start = a->GetState();
+  EXPECT_GE(a->GetCurrentTime(), fml::TimeDelta::Zero());
+  EXPECT_EQ(a->GetState(), state_after_start);
+}
+
 }  // namespace testing
 }  // namespace tasm
 }  // namespace lynx
