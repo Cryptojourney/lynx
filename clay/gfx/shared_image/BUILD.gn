@@ -4,6 +4,9 @@
 
 import("../../common/config.gni")
 
+assert(!is_linux || !enable_skity || enable_software_rendering,
+       "Linux Skity requires enable_software_rendering=true.")
+
 if (!enable_skity) {
   import("//third_party/skia/gn/skia.gni")
 }
@@ -50,6 +53,7 @@ source_set("shared_image") {
   }
 
   if (enable_skity) {
+    deps += [ "../skity" ]
     if (is_android || is_win) {
       sources += [
         "skity_gl_image_representation.cc",
@@ -187,28 +191,39 @@ source_set("shared_image") {
   }
 
   if (is_linux) {
-    sources += [
-      "epoxy_shm_image_backing.cc",
-      "epoxy_shm_image_backing.h",
-      "epoxy_shm_image_representation.cc",
-      "epoxy_shm_image_representation.h",
-      "linux_shm_image_representation.cc",
-      "linux_shm_image_representation.h",
-    ]
-
     if (enable_software_rendering) {
       sources += [
+        "angle_software_gl_image_representation.cc",
+        "angle_software_gl_image_representation.h",
         "angle_software_shm_image_backing.cc",
         "angle_software_shm_image_backing.h",
         "angle_sw_shm_image_representation.cc",
         "angle_sw_shm_image_representation.h",
-        "skia_shm_image_representation.cc",
-        "skia_shm_image_representation.h",
       ]
+      if (!enable_skity) {
+        sources += [
+          "skia_shm_image_representation.cc",
+          "skia_shm_image_representation.h",
+        ]
+      } else {
+        sources += [
+          "skity_shm_image_representation.cc",
+          "skity_shm_image_representation.h",
+        ]
+      }
       deps += [
         "//third_party/angle:includes",
         "//third_party/angle:libEGL_static",
         "//third_party/angle:libGLESv2_static",
+      ]
+    } else {
+      sources += [
+        "epoxy_shm_image_backing.cc",
+        "epoxy_shm_image_backing.h",
+        "epoxy_shm_image_representation.cc",
+        "epoxy_shm_image_representation.h",
+        "linux_shm_image_representation.cc",
+        "linux_shm_image_representation.h",
       ]
     }
     deps += [ "../../fml:fml" ]
