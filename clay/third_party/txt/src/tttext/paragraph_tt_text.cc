@@ -9,10 +9,31 @@
 #include <textra/text_layout.h>
 #include <textra/text_line.h>
 #include <algorithm>
+#include <optional>
 #include "base/include/string/string_utils.h"
 #include "clay/third_party/txt/src/txt/placeholder_run.h"
 #ifdef ENABLE_SKITY
 #include "clay/third_party/txt/src/txt/font_collection_skity.h"
+
+namespace txt {
+namespace {
+
+std::optional<tttext::FontInfo> ResolveFontInfo(
+    const std::shared_ptr<FontCollection>& font_collection,
+    const tttext::Style& style) {
+  if (font_collection == nullptr || style.GetTextSize() <= 0) {
+    return std::nullopt;
+  }
+  auto tt_font_collection = font_collection->GetIFontCollection();
+  auto typefaces = tt_font_collection.findTypefaces(style.GetFontDescriptor());
+  if (typefaces.empty() || typefaces.front() == nullptr) {
+    return std::nullopt;
+  }
+  return typefaces.front()->GetFontInfo(style.GetTextSize());
+}
+
+}  // namespace
+}  // namespace txt
 #else
 #include "clay/third_party/txt/src/txt/font_collection_skia.h"
 #include "third_party/textlayout/textra/public/textra/platform/skia/skia_canvas_helper.h"
@@ -54,15 +75,20 @@ class ClaySkityCanvasHelper final : public tttext::SkityCanvasHelper {
 
 class TTShapeRun : public tttext::RunDelegate {
  public:
-  TTShapeRun(const PlaceholderRun& span, const tttext::Style& style) {
+  TTShapeRun(const PlaceholderRun& span,
+             const tttext::Style& style,
+             const std::optional<tttext::FontInfo>& font_info) {
     FML_DCHECK(span.baseline == TextBaseline::kAlphabetic);
     if (span.alignment == PlaceholderAlignment::kMiddle) {
       float text_size = style.GetTextSize();
       if (text_size <= 0) {
         text_size = static_cast<float>(span.height);
       }
-      const float text_ascent = text_size * 0.75f;
-      const float text_descent = text_size - text_ascent;
+      const float text_ascent =
+          font_info.has_value() ? -font_info->GetAscent() : text_size * 0.75f;
+      const float text_descent = font_info.has_value()
+                                     ? font_info->GetDescent()
+                                     : text_size - text_ascent;
       const float middle = (text_ascent - text_descent) / 2.f;
       ascent_ = -std::max(0.f, middle + static_cast<float>(span.height) / 2.f);
       descent_ = std::max(0.f, -middle + static_cast<float>(span.height) / 2.f);
@@ -354,7 +380,11 @@ void ParagraphTTText::UpdateForegroundPaint(size_t start,
 void ParagraphTTText::AddPlaceholder(tttext::Style& style,
                                      PlaceholderRun& span,
                                      bool is_float) {
-  auto delegate = std::make_unique<TTShapeRun>(span, style);
+  std::optional<tttext::FontInfo> font_info;
+#ifdef ENABLE_SKITY
+  font_info = ResolveFontInfo(font_collection_, style);
+#endif
+  auto delegate = std::make_unique<TTShapeRun>(span, style, font_info);
   placeholder_pos_.push_back(paragraph_->GetCharCount());
   index_mapper_.AppendText(u"\uFFFC");
   paragraph_->AddShapeRun(&style, std::move(delegate), is_float);
