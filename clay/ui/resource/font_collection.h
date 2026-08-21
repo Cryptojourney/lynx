@@ -14,7 +14,9 @@
 #include <utility>
 #include <vector>
 
+#if defined(OS_WIN) && !defined(ENABLE_SKITY)
 #include "clay/gfx/rendering_backend.h"
+#endif
 #include "clay/ui/resource/asset_font_manager_clay.h"
 #include "clay/ui/resource/font_resource_manager.h"
 #include "clay/ui/ui_rendering_backend.h"
@@ -44,7 +46,9 @@ class FontCollection : public std::enable_shared_from_this<FontCollection> {
 
   void SetupDefaultFontManager(uint32_t font_initialization_data);
 
+#if defined(OS_WIN) && !defined(ENABLE_SKITY)
   void SetDefaultFontManager(GrFontMgrPtr font_manager);
+#endif
 
   void PreLoadFontOnMem(fml::RefPtr<fml::TaskRunner> load_task_runner,
                         std::shared_ptr<ResourceLoaderIntercept> intercept,

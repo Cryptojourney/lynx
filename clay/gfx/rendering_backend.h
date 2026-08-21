@@ -384,7 +384,6 @@ using GrClipOp = skity::Canvas::ClipOp;
 using GrPathMeasure = skity::PathMeasure;
 using GrPathDirection = skity::Path::Direction;
 using GrFontMgr = skity::FontManager;
-using GrFontMgrPtr = std::shared_ptr<skity::FontManager>;
 using GrRect = skity::Rect;
 using GrBlurStyle = skity::BlurStyle;
 using GrPicturePtr = std::shared_ptr<skity::DisplayList>;

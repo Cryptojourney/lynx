@@ -54,9 +54,11 @@ void FontCollection::SetupDefaultFontManager(
   collection_->SetupDefaultFontManager(font_initialization_data);
 }
 
+#if defined(OS_WIN) && !defined(ENABLE_SKITY)
 void FontCollection::SetDefaultFontManager(GrFontMgrPtr font_manager) {
   collection_->SetDefaultFontManager(std::move(font_manager));
 }
+#endif
 
 void FontCollection::RegisterAssetFont(const std::string& family_name,
                                        const std::string& asset_path) {
