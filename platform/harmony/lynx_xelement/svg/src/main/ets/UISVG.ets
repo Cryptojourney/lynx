@@ -13,9 +13,21 @@ interface SvgLoadEvent {
   height: number,
 }
 
+function convertCSSColor(color?: Object): string | undefined {
+  if (typeof color !== 'number') {
+    return undefined;
+  }
+  const argb: number = (color as number) >>> 0;
+  const alpha: string = (((argb >>> 24) & 0xff) / 255).toFixed(6);
+  return `rgba(${(argb >> 16) & 0xff},${(argb >> 8) & 0xff},${argb & 0xff},${alpha})`;
+}
+
 export class UISVG extends UIBase {
   private content: string = '';
   private color?: string = undefined;
+  private currentColor?: string = undefined;
+  private hasCurrentColor: boolean = false;
+  private cssColor?: string = undefined;
   private needUpdateContent = false;
   private needRequestSrc = false;
   private svgNodeController: SvgRenderNodeController = new SvgRenderNodeController();
@@ -57,15 +69,27 @@ export class UISVG extends UIBase {
     const propColor = prop['current-color'];
     if (propColor !== undefined) {
       const normalizedColor = typeof propColor === 'string' ? propColor.trim() : undefined;
-      const nextColor =
+      this.currentColor =
         normalizedColor !== undefined && normalizedColor.length > 0 ? normalizedColor : undefined;
-      if (nextColor !== this.color) {
-        this.color = nextColor;
-        this.needUpdateContent = true;
-      }
+      this.hasCurrentColor = true;
+      this.updateResolvedColor();
+    }
+    const cssColor = prop['color'];
+    if (cssColor !== undefined) {
+      this.cssColor = convertCSSColor(cssColor);
+      this.updateResolvedColor();
     }
     if (prop['allow-edge-antialiasing'] !== undefined) {
       this.allowAntiAlias = prop['allow-edge-antialiasing'] as boolean;
+    }
+  }
+
+  private updateResolvedColor(): void {
+    // An explicit current-color, including an empty value, suppresses the CSS fallback.
+    const nextColor = this.hasCurrentColor ? this.currentColor : this.cssColor;
+    if (nextColor !== this.color) {
+      this.color = nextColor;
+      this.needUpdateContent = true;
     }
   }
 
