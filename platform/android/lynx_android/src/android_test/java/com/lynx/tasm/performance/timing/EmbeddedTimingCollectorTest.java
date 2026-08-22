@@ -26,6 +26,7 @@ public class EmbeddedTimingCollectorTest {
 
     collector.markTiming(TimingConstants.LOAD_BUNDLE_START, 1000);
     collector.markTiming(TimingConstants.UPDATE_DATA_START, 1500);
+    collector.markTiming("loadBundleEnd", 1750);
     collector.markTiming(TimingConstants.PAINT_END, 2000);
 
     assertTrue(collector.hasEmitLoadBundleEvent());
@@ -38,6 +39,7 @@ public class EmbeddedTimingCollectorTest {
     LynxViewClientGroupV2 clients = new LynxViewClientGroupV2();
     collector.setObserver(new WeakReference<>(clients));
     collector.markTiming(TimingConstants.LOAD_BUNDLE_START, 1000);
+    collector.markTiming("loadBundleEnd", 1500);
     collector.markTiming(TimingConstants.PAINT_END, 2000);
 
     RecordingObserver observer = new RecordingObserver();
@@ -57,9 +59,13 @@ public class EmbeddedTimingCollectorTest {
 
     collector.markTiming(TimingConstants.LOAD_BUNDLE_START, 1000);
     collector.markTiming(TimingConstants.PAINT_END, 2000);
+    assertTrue(observer.mEntries.isEmpty());
 
+    collector.markTiming("loadBundleEnd", 1500);
     assertEquals(1, observer.mEntries.size());
     assertEquals(TimingConstants.LOAD_BUNDLE, observer.mEntries.get(0).name);
+    assertEquals(1.5,
+        ((Number) observer.mEntries.get(0).toHashMap().get("loadBundleEnd")).doubleValue(), 0.0);
   }
 
   @Test
@@ -72,10 +78,12 @@ public class EmbeddedTimingCollectorTest {
     collector.markTiming(TimingConstants.LOAD_BUNDLE_START, 1000);
     assertTrue(observer.mEntries.isEmpty());
 
-    collector.markTiming("loadBundleEnd", 2500);
+    collector.markTiming("loadBundleEnd", 1500);
 
     assertEquals(1, observer.mEntries.size());
     assertEquals(TimingConstants.LOAD_BUNDLE, observer.mEntries.get(0).name);
+    assertEquals(1.5,
+        ((Number) observer.mEntries.get(0).toHashMap().get("loadBundleEnd")).doubleValue(), 0.0);
   }
 
   private static class RecordingObserver extends LynxViewClientV2 {

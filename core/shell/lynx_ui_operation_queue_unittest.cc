@@ -53,6 +53,21 @@ TEST_F(LynxUIOperationQueueTest, FlushRepeatedly) {
   ASSERT_EQ(result, expect);
 }
 
+TEST_F(LynxUIOperationQueueTest, HasPendingOperations) {
+  LynxUIOperationQueue queue;
+  EXPECT_FALSE(queue.HasPendingOperations());
+
+  queue.EnqueueUIOperation([]() {});
+  EXPECT_TRUE(queue.HasPendingOperations());
+  queue.Flush();
+  EXPECT_FALSE(queue.HasPendingOperations());
+
+  queue.EnqueueHighPriorityOperation([]() {});
+  EXPECT_TRUE(queue.HasPendingOperations());
+  queue.Flush();
+  EXPECT_FALSE(queue.HasPendingOperations());
+}
+
 TEST_F(LynxUIOperationQueueTest, EnqueueUIOperationRepeatedly) {
   int32_t result = 0;
   LynxUIOperationQueue queue;

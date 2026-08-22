@@ -36,6 +36,24 @@ TEST_F(DynamicUIOperationQueueTest, AllOnUIFlush) {
   ASSERT_EQ(result, kExpect);
 }
 
+TEST_F(DynamicUIOperationQueueTest, AllOnUIHasPendingOperations) {
+  DynamicUIOperationQueue queue(base::ThreadStrategyForRendering::ALL_ON_UI,
+                                MockRunnerManufactor::GetHookUITaskRunner());
+  EXPECT_FALSE(queue.HasPendingOperations());
+  queue.EnqueueUIOperation([]() {});
+  EXPECT_TRUE(queue.HasPendingOperations());
+  queue.Flush();
+  EXPECT_FALSE(queue.HasPendingOperations());
+}
+
+TEST_F(DynamicUIOperationQueueTest, MostOnTasmHasPendingOperations) {
+  DynamicUIOperationQueue queue(base::ThreadStrategyForRendering::MOST_ON_TASM,
+                                MockRunnerManufactor::GetHookUITaskRunner());
+  EXPECT_FALSE(queue.HasPendingOperations());
+  queue.EnqueueUIOperation([]() {});
+  EXPECT_TRUE(queue.HasPendingOperations());
+}
+
 TEST_F(DynamicUIOperationQueueTest, MultiThreadsFlush) {
   int32_t result = 0;
   auto tasm_runner = MockRunnerManufactor::GetHookTASMTaskRunner();

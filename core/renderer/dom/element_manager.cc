@@ -5,6 +5,7 @@
 #include "core/renderer/dom/element_manager.h"
 
 #include <array>
+#include <future>
 #include <memory>
 #include <mutex>
 #include <utility>
@@ -576,15 +577,49 @@ void ElementManager::RequestLayout(
     layout_node_manager_->DestroyPlatformLayoutNodes();
   }
 
+  const bool should_defer_ui_operation_flush =
+      !has_viewport_ready_ && root() != nullptr && root()->is_page() &&
+      IsLayoutUIOperationOverlapModeOn() &&
+      painting_context()->HasPendingUIOperations();
+
   auto *current_context =
       element_manager_delegate_->GetCurrentPipelineContext();
-  if (current_context) {
+  if (current_context && !should_defer_ui_operation_flush) {
     current_context->RequestFlushUIOperation();
   }
 
   PipelineLayoutData layout_data;
   if (has_viewport_ready_ && root()->is_page()) {
-    static_cast<PageElement *>(root())->Layout(options);
+    auto page = GetPageElementRef();
+    bool layout_started_concurrently = false;
+    if (IsLayoutUIOperationOverlapModeOn() &&
+        painting_context()->HasPendingUIOperations()) {
+      if (ShouldRunLayoutConcurrentWithUIOperations()) {
+        std::promise<void> layout_promise;
+        auto layout_future = layout_promise.get_future();
+        layout_started_concurrently = true;
+        base::TaskRunnerManufactor::PostTaskToConcurrentLoop(
+            [page, options,
+             layout_promise = std::move(layout_promise)]() mutable {
+              TRACE_EVENT(LYNX_TRACE_CATEGORY,
+                          "ElementManager::LayoutConcurrentWithUIOperations");
+              page->LayoutWithoutFlushingUIOperations(options);
+              layout_promise.set_value();
+            },
+            base::ConcurrentTaskType::HIGH_PRIORITY);
+        painting_context()->Flush();
+        layout_future.get();
+        if (!options->enable_unified_pixel_pipeline) {
+          painting_context()->Flush();
+        }
+      } else {
+        painting_context()->Flush();
+      }
+    }
+
+    if (!layout_started_concurrently) {
+      page->Layout(options);
+    }
 
     layout_data = {.layout_triggered = true,
                    .pipeline_version = options->version,
@@ -594,7 +629,8 @@ void ElementManager::RequestLayout(
     // When unified pipeline is disabled, force Flush as a fallback.
     // Layout will trigger flush; this only compensates when layout is not
     // invoked.
-    if (!options->enable_unified_pixel_pipeline) {
+    if (!options->enable_unified_pixel_pipeline &&
+        !should_defer_ui_operation_flush) {
       painting_context()->Flush();
     }
     layout_data = {.layout_triggered = false,
@@ -612,7 +648,9 @@ void ElementManager::RequestLayout(
       root()->element_container()->CastToFragment()->Draw();
       root()->element_container()->FinishLayoutOperation(options);
     }
-    root()->element_container()->Flush();
+    if (!should_defer_ui_operation_flush) {
+      root()->element_container()->Flush();
+    }
   }
 }
 

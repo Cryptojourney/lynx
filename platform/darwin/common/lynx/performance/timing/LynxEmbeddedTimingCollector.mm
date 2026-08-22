@@ -65,16 +65,19 @@ static NSString* const kEmbeddedLynxFCP = @"lynxFcp";
   if (self.hasEmitLoadBundleEvent) {
     return;
   }
-  if (self.loadBundleStartUs == 0 || self.paintEndUs < self.loadBundleStartUs) {
+  if (self.loadBundleStartUs == 0 || self.loadBundleEndUs < self.loadBundleStartUs ||
+      self.paintEndUs < self.loadBundleEndUs) {
     return;
   }
   self.hasEmitLoadBundleEvent = YES;
   double loadBundleStartMs = (double)self.loadBundleStartUs / 1000.0;
+  double loadBundleEndMs = (double)self.loadBundleEndUs / 1000.0;
   double paintEndMs = (double)self.paintEndUs / 1000.0;
   NSDictionary* entryDict = @{
     @(lynx::tasm::timing::kEntryType) : @(lynx::tasm::timing::kEntryTypePipeline),
     @(lynx::tasm::timing::kEntryName) : @(lynx::tasm::timing::kLoadBundle),
     @(lynx::tasm::timing::kLoadBundleStart) : @(loadBundleStartMs),
+    @(lynx::tasm::timing::kLoadBundleEnd) : @(loadBundleEndMs),
     @(lynx::tasm::timing::kPipelineStart) : @(loadBundleStartMs),
     @(lynx::tasm::timing::kPaintEnd) : @(paintEndMs)
   };

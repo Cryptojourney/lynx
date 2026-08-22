@@ -82,12 +82,13 @@ public class EmbeddedTimingCollector {
     }
   }
 
-  /** Notify the external observer after the first paint, preserving the existing contract. */
+  /** Notify the external observer after all load bundle timing points are available. */
   private void emitLoadBundleObserverIfReady(IPerformanceObserver observer) {
     if (mHasEmitLoadBundleEvent) {
       return;
     }
-    if (mLoadBundleStartUs < 0 || mPaintEndUs < mLoadBundleStartUs) {
+    if (mLoadBundleStartUs < 0 || mLoadBundleEndUs < mLoadBundleStartUs
+        || mPaintEndUs < mLoadBundleEndUs) {
       return;
     }
     mHasEmitLoadBundleEvent = true;
@@ -99,6 +100,7 @@ public class EmbeddedTimingCollector {
     entryMap.put("entryType", "pipeline");
     entryMap.put("name", TimingConstants.LOAD_BUNDLE);
     entryMap.put(TimingConstants.LOAD_BUNDLE_START, (double) mLoadBundleStartUs / 1000);
+    entryMap.put(LOAD_BUNDLE_END, (double) mLoadBundleEndUs / 1000);
     entryMap.put(TimingConstants.PAINT_END, (double) mPaintEndUs / 1000);
     observer.onPerformanceEvent(PerformanceEntryConverter.makePerformanceEntry(entryMap));
   }

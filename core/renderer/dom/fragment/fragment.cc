@@ -327,6 +327,7 @@ void Fragment::FinishTasmOperation(
 void Fragment::FinishLayoutOperation(
     const std::shared_ptr<PipelineOptions>& options) {
   painting_context()->impl()->CastToNativeCtx()->FinishLayoutOperation(options);
+  painting_context()->FinishLayoutOperationTiming();
 }
 
 void Fragment::UpdateLayout(

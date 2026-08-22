@@ -23,6 +23,10 @@ void PaintingContext::SetUIOperationQueue(
   }
 }
 
+bool PaintingContext::HasPendingUIOperations() {
+  return ui_operation_queue_ && ui_operation_queue_->HasPendingOperations();
+}
+
 void PaintingContext::OnNodeReady(int tag) {
   patching_node_ready_ids_.emplace_back(tag);
 }
@@ -291,6 +295,10 @@ void PaintingContext::FinishLayoutOperation(
   if (has_first_screen_) {
     platform_impl_->FinishLayoutOperation(options);
   }
+  FinishLayoutOperationTiming();
+}
+
+void PaintingContext::FinishLayoutOperationTiming() {
   // timing
   // Pass the opions to the tasm thread through the tasm queue, and mount
   // them on the PaintingContext. The UI Flush stage reads the opions from

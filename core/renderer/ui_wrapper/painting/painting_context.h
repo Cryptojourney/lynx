@@ -144,6 +144,8 @@ class PaintingContext {
 
   inline void FlushImmediately() { platform_impl_->FlushImmediately(); }
 
+  bool HasPendingUIOperations();
+
   inline void HandleValidate(int tag) { platform_impl_->HandleValidate(tag); }
 
   inline std::vector<float> getBoundingClientOrigin(int id) {
@@ -249,6 +251,7 @@ class PaintingContext {
                                            bool from_layout);
 
   void FinishLayoutOperation(const std::shared_ptr<PipelineOptions>& options);
+  void FinishLayoutOperationTiming();
   void SetNeedMarkPaintEndTiming(const tasm::PipelineID& pipeline_id);
   void MarkUIOperationQueueFlushTiming(tasm::TimingKey key,
                                        const tasm::PipelineID& pipeline_id);

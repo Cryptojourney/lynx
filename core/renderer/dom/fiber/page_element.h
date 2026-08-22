@@ -45,6 +45,14 @@ class PageElement : public ComponentElement {
 
  protected:
   PageElement(const PageElement& element, bool clone_resolved_props);
+
+ private:
+  friend class ElementManager;
+
+  void LayoutWithoutFlushingUIOperations(
+      const std::shared_ptr<PipelineOptions>& options);
+  void LayoutImpl(const std::shared_ptr<PipelineOptions>& options,
+                  bool flush_ui_operations);
 };
 
 }  // namespace tasm

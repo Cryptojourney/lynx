@@ -154,6 +154,16 @@ void PageElement::SetCSSID(int32_t id) {
  * Reference {@link LayoutContext#Layout }
  */
 void PageElement::Layout(const std::shared_ptr<PipelineOptions>& options) {
+  LayoutImpl(options, true);
+}
+
+void PageElement::LayoutWithoutFlushingUIOperations(
+    const std::shared_ptr<PipelineOptions>& options) {
+  LayoutImpl(options, false);
+}
+
+void PageElement::LayoutImpl(const std::shared_ptr<PipelineOptions>& options,
+                             bool flush_ui_operations) {
   TRACE_EVENT(LYNX_TRACE_CATEGORY, PAGE_ELEMENT_LAYOUT);
   if (options->need_timestamps) {
     TimingCollector::Instance()->Mark(timing::kLayoutStart);
@@ -199,7 +209,7 @@ void PageElement::Layout(const std::shared_ptr<PipelineOptions>& options) {
     element_container()->FinishLayoutOperation(options);
   }
 
-  if (!options->enable_unified_pixel_pipeline) {
+  if (flush_ui_operations && !options->enable_unified_pixel_pipeline) {
     element_container()->Flush();
   }
 }
