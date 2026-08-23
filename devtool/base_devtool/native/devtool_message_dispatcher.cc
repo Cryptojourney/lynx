@@ -30,17 +30,13 @@ void DevToolMessageDispatcher::DispatchCDPMessage(
     const std::shared_ptr<MessageSender>& sender, const Json::Value& msg) {
   std::string method = msg["method"].asString();
   std::string domain = method.substr(0, method.find(kDomainDot));
-  Json::Value content;
 
   std::shared_lock<std::shared_mutex> lock(agent_mutex_);
   auto iter = agent_map_.find(domain);
   if (iter == agent_map_.end()) {
-    Json::Value error;
-    error["code"] = kInspectorErrorCode;
-    error["message"] = "Not implemented: " + method;
-    content["error"] = error;
-    content["id"] = msg["id"].asInt64();
-    sender->SendMessage("CDP", content);
+    sender->SendErrorResponse(msg["id"].asInt64(),
+                              CDPErrorCode::kMethodNotFound,
+                              "Not implemented: " + method);
   } else {
     iter->second->CallMethod(sender, msg);
   }

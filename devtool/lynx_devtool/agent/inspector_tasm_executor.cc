@@ -24,6 +24,7 @@
 #include "core/renderer/css/ng/supports/supports_evaluator.h"
 #include "core/renderer/dom/element_manager.h"
 #include "core/services/replay/replay_controller.h"
+#include "devtool/base_devtool/native/public/cdp_error_code.h"
 #include "devtool/base_devtool/native/public/devtool_status.h"
 #include "devtool/lynx_devtool/agent/inspector_util.h"
 #include "devtool/lynx_devtool/agent/lynx_devtool_mediator.h"
@@ -85,12 +86,8 @@ ConditionTextEditRequest ParseConditionTextEditRequest(
 
 void SendConditionTextEditError(
     const std::shared_ptr<lynx::devtool::MessageSender>& sender,
-    const Json::Value& message, int code, const char* error_message) {
-  Json::Value response(Json::ValueType::objectValue);
-  response["error"]["code"] = code;
-  response["error"]["message"] = error_message;
-  response["id"] = message["id"].asInt64();
-  sender->SendMessage("CDP", response);
+    const Json::Value& message, CDPErrorCode code, const char* error_message) {
+  sender->SendErrorResponse(message["id"].asInt64(), code, error_message);
 }
 
 void SendConditionTextEditResult(
@@ -1760,11 +1757,9 @@ void InspectorTasmExecutor::DOM_Focus(
   const Json::Value& params = message["params"];
   if (!params.isObject() || !params.isMember("nodeId") ||
       (!params["nodeId"].isInt() && !params["nodeId"].isUInt())) {
-    Json::Value error(Json::ValueType::objectValue);
-    error["code"] = kInvalidParams;
-    error["message"] = "DOM.focus requires a numeric nodeId parameter.";
-    response["error"] = error;
-    sender->SendMessage("CDP", response);
+    sender->SendErrorResponse(message["id"].asInt64(),
+                              CDPErrorCode::kInvalidParams,
+                              "DOM.focus requires a numeric nodeId parameter.");
     return;
   }
 
@@ -1775,11 +1770,8 @@ void InspectorTasmExecutor::DOM_Focus(
     current_element = current_element->parent();
   }
   if (current_element == nullptr) {
-    Json::Value error(Json::ValueType::objectValue);
-    error["code"] = kServerError;
-    error["message"] = "Element not found.";
-    response["error"] = error;
-    sender->SendMessage("CDP", response);
+    sender->SendErrorResponse(message["id"].asInt64(),
+                              CDPErrorCode::kServerError, "Element not found.");
     return;
   }
 
@@ -2399,7 +2391,7 @@ void InspectorTasmExecutor::SetMediaText(
   Element* root = element_root_;
   if (!root || request.style_sheet_id.empty() || !request.has_valid_range ||
       request.condition_index < 0) {
-    SendConditionTextEditError(sender, message, kInvalidParams,
+    SendConditionTextEditError(sender, message, CDPErrorCode::kInvalidParams,
                                "Invalid media query location");
     return;
   }
@@ -2409,7 +2401,7 @@ void InspectorTasmExecutor::SetMediaText(
       root, request.style_sheet_id, request.condition_index,
       &css::ConditionRule::HasStructuredMediaQuery);
   if (!target) {
-    SendConditionTextEditError(sender, message, kServerError,
+    SendConditionTextEditError(sender, message, CDPErrorCode::kServerError,
                                "Media rule not found");
     return;
   }
@@ -2439,14 +2431,14 @@ void InspectorTasmExecutor::SetSupportsText(
   Element* root = element_root_;
   if (!root || request.style_sheet_id.empty() || !request.has_valid_range ||
       request.condition_index < 0) {
-    SendConditionTextEditError(sender, message, kInvalidParams,
+    SendConditionTextEditError(sender, message, CDPErrorCode::kInvalidParams,
                                "Invalid supports rule location");
     return;
   }
 
   auto supports_condition = css::SupportsConditionParser::Parse(request.text);
   if (!supports_condition) {
-    SendConditionTextEditError(sender, message, kInvalidParams,
+    SendConditionTextEditError(sender, message, CDPErrorCode::kInvalidParams,
                                "Invalid supports condition");
     return;
   }
@@ -2455,7 +2447,7 @@ void InspectorTasmExecutor::SetSupportsText(
       root, request.style_sheet_id, request.condition_index,
       &css::ConditionRule::HasStructuredSupportsRules);
   if (!target) {
-    SendConditionTextEditError(sender, message, kServerError,
+    SendConditionTextEditError(sender, message, CDPErrorCode::kServerError,
                                "Supports rule not found");
     return;
   }

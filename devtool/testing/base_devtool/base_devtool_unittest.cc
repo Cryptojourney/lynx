@@ -8,6 +8,7 @@
 
 #include "devtool/base_devtool/native/global_message_channel.h"
 #include "devtool/base_devtool/native/global_message_dispatcher.h"
+#include "devtool/base_devtool/native/public/cdp_error_code.h"
 #include "devtool/base_devtool/native/public/devtool_status.h"
 #include "devtool/base_devtool/native/test/message_sender_mock.h"
 #include "devtool/base_devtool/native/test/mock_base_agent.h"
@@ -15,6 +16,7 @@
 #include "devtool/base_devtool/native/test/mock_message_handler.h"
 #include "devtool/base_devtool/native/test/mock_receiver.h"
 #include "third_party/googletest/googletest/include/gtest/gtest.h"
+#include "third_party/jsoncpp/include/json/reader.h"
 
 namespace lynx {
 namespace testing {
@@ -54,18 +56,21 @@ TEST_F(BaseDevToolTest, BaseDevToolAttachAndDetach) {
 TEST_F(BaseDevToolTest, BaseDevToolRegister) {
   auto agent = std::make_unique<devtool::MockBaseAgent>();
   mock_devtool_->RegisterAgent("MockAgent", std::move(agent));
-  const std::string jsonResponse = R"(
+  const std::string unknown_domain_request = R"(
     {
       "id": 1,
-      "result": "empty"
+      "method": "Unknown.test"
     }
   )";
   mock_devtool_->DispatchMessage(std::make_shared<devtool::MessageSenderMock>(),
-                                 "CDP", jsonResponse);
-  // Because we don't implement Method in agent, it should return error.
-  EXPECT_TRUE(
-      devtool::MockReceiver::GetInstance().received_message_.second.find(
-          "error") != std::string::npos);
+                                 "CDP", unknown_domain_request);
+  Json::Reader reader;
+  Json::Value error_response;
+  ASSERT_TRUE(reader.parse(
+      devtool::MockReceiver::GetInstance().received_message_.second,
+      error_response));
+  EXPECT_EQ(error_response["error"]["code"].asInt(),
+            static_cast<int32_t>(devtool::CDPErrorCode::kMethodNotFound));
 
   const std::string correctResponse = R"({
       "id": 1,
@@ -272,11 +277,44 @@ TEST_F(BaseDevToolTest, GlobalMessageDispatcherGetSender) {
 
   EXPECT_NO_THROW(sender->SendOKResponse(123));
 
-  EXPECT_NO_THROW(sender->SendErrorResponse(456, "Test error message"));
+  EXPECT_NO_THROW(sender->SendErrorResponse(
+      456, devtool::CDPErrorCode::kInvalidParams, "Test error message"));
 
   auto sender2 = global_dispatcher->GetSender();
   ASSERT_NE(sender2, nullptr);
   EXPECT_EQ(sender.get(), sender2.get());
+}
+
+TEST_F(BaseDevToolTest, MessageSenderResponseHelpers) {
+  auto sender = std::make_shared<devtool::MessageSenderMock>();
+  auto& receiver = devtool::MockReceiver::GetInstance();
+  receiver.ResetAll();
+
+  sender->SendOKResponse(123);
+  EXPECT_EQ(receiver.received_message_.first, "CDP");
+  Json::Reader reader;
+  Json::Value response;
+  ASSERT_TRUE(reader.parse(receiver.received_message_.second, response));
+  EXPECT_EQ(response["id"].asInt64(), 123);
+  EXPECT_TRUE(response["result"].isObject());
+  EXPECT_FALSE(response.isMember("error"));
+
+  sender->SendErrorResponse(456, devtool::CDPErrorCode::kInvalidParams,
+                            "Test error message");
+  ASSERT_TRUE(reader.parse(receiver.received_message_.second, response));
+  EXPECT_EQ(response["id"].asInt64(), 456);
+  EXPECT_EQ(response["error"]["code"].asInt(), -32602);
+  EXPECT_EQ(response["error"]["message"].asString(), "Test error message");
+  EXPECT_FALSE(response.isMember("result"));
+
+  sender->SendErrorResponse(789, "Legacy error message");
+  ASSERT_TRUE(reader.parse(receiver.received_message_.second, response));
+  EXPECT_EQ(response["id"].asInt64(), 789);
+  EXPECT_EQ(response["error"]["code"].asInt(), -32601);
+  EXPECT_EQ(response["error"]["message"].asString(), "Legacy error message");
+
+  EXPECT_EQ(static_cast<int32_t>(devtool::CDPErrorCode::kSessionNotFound),
+            -32001);
 }
 
 TEST_F(BaseDevToolTest, DevToolMessageDispatcherUnregisterMessageHandler) {

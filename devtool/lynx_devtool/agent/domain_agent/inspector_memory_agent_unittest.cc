@@ -12,6 +12,7 @@
 #include <utility>
 
 #include "core/base/threading/task_runner_manufactor.h"
+#include "devtool/base_devtool/native/public/cdp_error_code.h"
 #include "devtool/base_devtool/native/public/message_sender.h"
 #include "devtool/testing/mock/global_devtool_platform_facade_mock.h"
 #include "third_party/googletest/googletest/include/gtest/gtest.h"
@@ -138,7 +139,8 @@ TEST_F(InspectorMemoryAgentTest, GetAllMemoryUsageRejectsInvalidTimeout) {
 
   Json::Value response = ReadLastMessage();
   EXPECT_EQ(response["id"].asInt64(), 2);
-  EXPECT_EQ(response["error"]["code"].asInt(), kInspectorErrorCode);
+  EXPECT_EQ(response["error"]["code"].asInt(),
+            static_cast<int32_t>(CDPErrorCode::kMethodNotFound));
   EXPECT_EQ(response["error"]["message"].asString(),
             "Invalid timeoutMs: expected integer milliseconds");
 }
@@ -169,7 +171,8 @@ TEST_F(InspectorMemoryAgentTest, GetAllMemoryUsageRejectsNegativeTimeout) {
 
   Json::Value response = ReadLastMessage();
   EXPECT_EQ(response["id"].asInt64(), 10);
-  EXPECT_EQ(response["error"]["code"].asInt(), kInspectorErrorCode);
+  EXPECT_EQ(response["error"]["code"].asInt(),
+            static_cast<int32_t>(CDPErrorCode::kMethodNotFound));
   EXPECT_EQ(response["error"]["message"].asString(),
             "Invalid timeoutMs: expected non-negative integer milliseconds");
   EXPECT_EQ(lynx::testing::GlobalDevToolPlatformFacadeMock::
@@ -187,7 +190,8 @@ TEST_F(InspectorMemoryAgentTest, GetAllMemoryUsageRejectsTooLargeTimeout) {
 
   Json::Value response = ReadLastMessage();
   EXPECT_EQ(response["id"].asInt64(), 8);
-  EXPECT_EQ(response["error"]["code"].asInt(), kInspectorErrorCode);
+  EXPECT_EQ(response["error"]["code"].asInt(),
+            static_cast<int32_t>(CDPErrorCode::kMethodNotFound));
   EXPECT_EQ(response["error"]["message"].asString(),
             "Invalid timeoutMs: expected value <= 300000");
   EXPECT_EQ(lynx::testing::GlobalDevToolPlatformFacadeMock::
@@ -206,7 +210,8 @@ TEST_F(InspectorMemoryAgentTest, GetAllMemoryUsageRejectsUint64Timeout) {
 
   Json::Value response = ReadLastMessage();
   EXPECT_EQ(response["id"].asInt64(), 9);
-  EXPECT_EQ(response["error"]["code"].asInt(), kInspectorErrorCode);
+  EXPECT_EQ(response["error"]["code"].asInt(),
+            static_cast<int32_t>(CDPErrorCode::kMethodNotFound));
   EXPECT_EQ(response["error"]["message"].asString(),
             "Invalid timeoutMs: expected value <= 300000");
   EXPECT_EQ(lynx::testing::GlobalDevToolPlatformFacadeMock::
@@ -224,7 +229,8 @@ TEST_F(InspectorMemoryAgentTest, GetAllMemoryUsageRejectsInvalidParams) {
 
   Json::Value response = ReadLastMessage();
   EXPECT_EQ(response["id"].asInt64(), 3);
-  EXPECT_EQ(response["error"]["code"].asInt(), kInspectorErrorCode);
+  EXPECT_EQ(response["error"]["code"].asInt(),
+            static_cast<int32_t>(CDPErrorCode::kMethodNotFound));
   EXPECT_EQ(response["error"]["message"].asString(),
             "Invalid params: expected object");
 }
@@ -241,7 +247,8 @@ TEST_F(InspectorMemoryAgentTest, GetAllMemoryUsageForwardsPlatformError) {
 
   Json::Value response = ReadLastMessage();
   EXPECT_EQ(response["id"].asInt64(), 4);
-  EXPECT_EQ(response["error"]["code"].asInt(), kInspectorErrorCode);
+  EXPECT_EQ(response["error"]["code"].asInt(),
+            static_cast<int32_t>(CDPErrorCode::kMethodNotFound));
   EXPECT_EQ(response["error"]["message"].asString(), "platform query failed");
 }
 
@@ -257,7 +264,8 @@ TEST_F(InspectorMemoryAgentTest, GetAllMemoryUsageRejectsInvalidPlatformJson) {
 
   Json::Value response = ReadLastMessage();
   EXPECT_EQ(response["id"].asInt64(), 5);
-  EXPECT_EQ(response["error"]["code"].asInt(), kInspectorErrorCode);
+  EXPECT_EQ(response["error"]["code"].asInt(),
+            static_cast<int32_t>(CDPErrorCode::kMethodNotFound));
   EXPECT_EQ(response["error"]["message"].asString(),
             "Invalid memory usage result JSON");
 }
@@ -271,7 +279,8 @@ TEST_F(InspectorMemoryAgentTest, UnknownMemoryMethodReturnsNotImplemented) {
 
   Json::Value response = ReadLastMessage();
   EXPECT_EQ(response["id"].asInt64(), 6);
-  EXPECT_EQ(response["error"]["code"].asInt(), kInspectorErrorCode);
+  EXPECT_EQ(response["error"]["code"].asInt(),
+            static_cast<int32_t>(CDPErrorCode::kMethodNotFound));
   EXPECT_EQ(response["error"]["message"].asString(),
             "Not implemented: Memory.unknown");
 }

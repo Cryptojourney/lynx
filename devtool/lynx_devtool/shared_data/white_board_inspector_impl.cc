@@ -8,7 +8,7 @@
 #include "core/runtime/lepus/json_parser.h"
 #include "core/shared_data/lynx_white_board.h"
 #include "core/value_wrapper/value_impl_lepus.h"
-#include "devtool/lynx_devtool/agent/inspector_util.h"
+#include "devtool/base_devtool/native/public/cdp_error_code.h"
 #include "devtool/lynx_devtool/shared_data/white_board_inspector_delegate.h"
 
 namespace lynx {
@@ -42,13 +42,13 @@ void WhiteBoardInspectorImpl::SetSharedData(const std::string& key,
                                             std::string& error_message) {
   auto sp = white_board_.lock();
   if (sp == nullptr) {
-    error_code = CDPErrorCode::kServerError;
+    error_code = static_cast<int32_t>(CDPErrorCode::kServerError);
     error_message = "Failed to set shared data!";
     return;
   }
   rapidjson::Document document;
   if (document.Parse(value).HasParseError()) {
-    error_code = CDPErrorCode::kInvalidParams;
+    error_code = static_cast<int32_t>(CDPErrorCode::kInvalidParams);
     error_message = "The value must be a valid JSON string!";
     return;
   }
@@ -62,7 +62,7 @@ void WhiteBoardInspectorImpl::GetSharedData(
     int& error_code, std::string& error_message) {
   auto sp = white_board_.lock();
   if (sp == nullptr) {
-    error_code = CDPErrorCode::kServerError;
+    error_code = static_cast<int32_t>(CDPErrorCode::kServerError);
     error_message = "Failed to get shared data!";
     return;
   }
@@ -80,12 +80,12 @@ void WhiteBoardInspectorImpl::RemoveSharedData(const std::string& key,
                                                std::string& error_message) {
   auto sp = white_board_.lock();
   if (sp == nullptr) {
-    error_code = CDPErrorCode::kServerError;
+    error_code = static_cast<int32_t>(CDPErrorCode::kServerError);
     error_message = "Failed to remove shared data!";
     return;
   }
   if (sp->GetGlobalSharedData(key) == nullptr) {
-    error_code = CDPErrorCode::kInvalidParams;
+    error_code = static_cast<int32_t>(CDPErrorCode::kInvalidParams);
     error_message = "The key does not exist!";
     return;
   }
@@ -96,7 +96,7 @@ void WhiteBoardInspectorImpl::ClearSharedData(int& error_code,
                                               std::string& error_message) {
   auto sp = white_board_.lock();
   if (sp == nullptr) {
-    error_code = CDPErrorCode::kServerError;
+    error_code = static_cast<int32_t>(CDPErrorCode::kServerError);
     error_message = "Failed to clear shared data!";
     return;
   }

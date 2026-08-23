@@ -51,7 +51,8 @@ void CDPDomainAgentBase::SetCompressionThreshold(uint32_t threshold) {
 void CDPDomainAgentBase::SendNotImplementedResponse(
     const std::shared_ptr<MessageSender>& sender, int64_t id,
     const std::string& method) {
-  sender->SendErrorResponse(id, "Not implemented: " + method);
+  sender->SendErrorResponse(id, CDPErrorCode::kMethodNotFound,
+                            "Not implemented: " + method);
 }
 
 }  // namespace devtool

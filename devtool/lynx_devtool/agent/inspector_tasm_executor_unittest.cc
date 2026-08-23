@@ -36,11 +36,11 @@
 #include "core/renderer/dom/vdom/radon/radon_component.h"
 #include "core/renderer/tasm/react/testing/mock_painting_context.h"
 #include "core/shell/testing/mock_tasm_delegate.h"
+#include "devtool/base_devtool/native/public/cdp_error_code.h"
 #include "devtool/base_devtool/native/public/devtool_status.h"
 #include "devtool/base_devtool/native/test/message_sender_mock.h"
 #include "devtool/base_devtool/native/test/mock_receiver.h"
 #include "devtool/lynx_devtool/agent/inspector_ui_executor.h"
-#include "devtool/lynx_devtool/agent/inspector_util.h"
 #include "devtool/lynx_devtool/agent/lynx_devtool_mediator.h"
 #include "devtool/lynx_devtool/element/element_helper.h"
 #include "devtool/lynx_devtool/element/element_inspector.h"
@@ -592,7 +592,7 @@ TEST_F(InspectorTasmExecutorTest, SetMediaTextReportsErrors) {
 
   ASSERT_EQ(response_sender->json_messages_.size(), 1U);
   EXPECT_EQ(response_sender->json_messages_[0].second["error"]["code"].asInt(),
-            devtool::kInvalidParams);
+            static_cast<int32_t>(devtool::CDPErrorCode::kInvalidParams));
 
   response_sender->json_messages_.clear();
   Json::Value not_found_message(Json::ValueType::objectValue);
@@ -608,7 +608,7 @@ TEST_F(InspectorTasmExecutorTest, SetMediaTextReportsErrors) {
 
   ASSERT_EQ(response_sender->json_messages_.size(), 1U);
   EXPECT_EQ(response_sender->json_messages_[0].second["error"]["code"].asInt(),
-            devtool::kServerError);
+            static_cast<int32_t>(devtool::CDPErrorCode::kServerError));
   EXPECT_EQ(
       response_sender->json_messages_[0].second["error"]["message"].asString(),
       "Media rule not found");
@@ -740,7 +740,7 @@ TEST_F(InspectorTasmExecutorTest, SetSupportsTextReportsErrors) {
 
   ASSERT_EQ(response_sender->json_messages_.size(), 1U);
   EXPECT_EQ(response_sender->json_messages_[0].second["error"]["code"].asInt(),
-            devtool::kInvalidParams);
+            static_cast<int32_t>(devtool::CDPErrorCode::kInvalidParams));
 
   response_sender->json_messages_.clear();
   Json::Value invalid_condition_message(Json::ValueType::objectValue);
@@ -757,7 +757,7 @@ TEST_F(InspectorTasmExecutorTest, SetSupportsTextReportsErrors) {
 
   ASSERT_EQ(response_sender->json_messages_.size(), 1U);
   EXPECT_EQ(response_sender->json_messages_[0].second["error"]["code"].asInt(),
-            devtool::kInvalidParams);
+            static_cast<int32_t>(devtool::CDPErrorCode::kInvalidParams));
   EXPECT_EQ(
       response_sender->json_messages_[0].second["error"]["message"].asString(),
       "Invalid supports condition");
@@ -776,7 +776,7 @@ TEST_F(InspectorTasmExecutorTest, SetSupportsTextReportsErrors) {
 
   ASSERT_EQ(response_sender->json_messages_.size(), 1U);
   EXPECT_EQ(response_sender->json_messages_[0].second["error"]["code"].asInt(),
-            devtool::kServerError);
+            static_cast<int32_t>(devtool::CDPErrorCode::kServerError));
   EXPECT_EQ(
       response_sender->json_messages_[0].second["error"]["message"].asString(),
       "Supports rule not found");

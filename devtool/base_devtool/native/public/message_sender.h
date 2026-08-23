@@ -4,16 +4,21 @@
 
 #ifndef DEVTOOL_BASE_DEVTOOL_NATIVE_PUBLIC_MESSAGE_SENDER_H_
 #define DEVTOOL_BASE_DEVTOOL_NATIVE_PUBLIC_MESSAGE_SENDER_H_
-#include <memory>
+
 #include <string>
 
 #include "base/include/closure.h"
+#include "devtool/base_devtool/native/public/cdp_error_code.h"
 #include "third_party/jsoncpp/include/json/json.h"
 
 namespace lynx {
 namespace devtool {
-// refer to chromium
+
+/**
+ * @deprecated Use CDPErrorCode::kMethodNotFound instead.
+ */
 constexpr int kInspectorErrorCode = -32601;
+
 /**
  * CDP domain agents uses this MessageSender instance
  * to send the execution result of CDP messages. ViewMessageChannel
@@ -29,12 +34,21 @@ class MessageSender {
     SendMessage("CDP", res);
   }
 
-  void SendErrorResponse(int64_t id, const std::string& error) {
+  void SendErrorResponse(int64_t id, CDPErrorCode code,
+                         const std::string& error) {
     Json::Value res;
-    res["error"]["code"] = kInspectorErrorCode;
+    res["error"]["code"] = static_cast<int32_t>(code);
     res["error"]["message"] = error;
     res["id"] = id;
     SendMessage("CDP", res);
+  }
+
+  /**
+   * @deprecated Pass an explicit CDPErrorCode to SendErrorResponse instead.
+   * This overload preserves the legacy kMethodNotFound response code.
+   */
+  void SendErrorResponse(int64_t id, const std::string& error) {
+    SendErrorResponse(id, CDPErrorCode::kMethodNotFound, error);
   }
 
   /**

@@ -21,6 +21,7 @@
 #include "core/services/recorder/testbench_base_recorder.h"
 #include "core/services/replay/replay_controller.h"
 #include "core/services/replay/testbench_test_replay.h"
+#include "devtool/base_devtool/native/public/cdp_error_code.h"
 #include "devtool/base_devtool/native/test/message_sender_mock.h"
 #include "devtool/base_devtool/native/test/mock_receiver.h"
 #include "devtool/lynx_devtool/agent/inspector_default_executor.h"
@@ -179,7 +180,8 @@ TEST_F(DevToolMediatorTest, IOReadInvalidStreamHandleCase) {
   bool is_valid_json = reader.parse(
       devtool::MockReceiver::GetInstance().received_message_.second, res);
   EXPECT_TRUE(is_valid_json);
-  EXPECT_EQ(res["error"]["code"].asInt(), devtool::kInspectorErrorCode);
+  EXPECT_EQ(res["error"]["code"].asInt(),
+            static_cast<int32_t>(devtool::CDPErrorCode::kMethodNotFound));
   EXPECT_EQ(res["error"]["message"].asString(), "Get invalid stream handle");
   EXPECT_EQ(res["id"], 1);
 }
@@ -218,7 +220,8 @@ TEST_F(DevToolMediatorTest, IOCloseInvalidStreamHandleCase) {
   bool is_valid_json = reader.parse(
       devtool::MockReceiver::GetInstance().received_message_.second, res);
   EXPECT_TRUE(is_valid_json);
-  EXPECT_EQ(res["error"]["code"].asInt(), devtool::kInspectorErrorCode);
+  EXPECT_EQ(res["error"]["code"].asInt(),
+            static_cast<int32_t>(devtool::CDPErrorCode::kMethodNotFound));
   EXPECT_EQ(res["error"]["message"].asString(), "Get invalid stream handle");
   EXPECT_EQ(res["id"], 1);
 }
