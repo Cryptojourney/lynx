@@ -15,11 +15,6 @@ namespace lynx {
 namespace devtool {
 
 /**
- * @deprecated Use CDPErrorCode::kMethodNotFound instead.
- */
-constexpr int kInspectorErrorCode = -32601;
-
-/**
  * CDP domain agents uses this MessageSender instance
  * to send the execution result of CDP messages. ViewMessageChannel
  * and GlobalMessageChannel implement this interface, allowing the
@@ -41,14 +36,6 @@ class MessageSender {
     res["error"]["message"] = error;
     res["id"] = id;
     SendMessage("CDP", res);
-  }
-
-  /**
-   * @deprecated Pass an explicit CDPErrorCode to SendErrorResponse instead.
-   * This overload preserves the legacy kMethodNotFound response code.
-   */
-  void SendErrorResponse(int64_t id, const std::string& error) {
-    SendErrorResponse(id, CDPErrorCode::kMethodNotFound, error);
   }
 
   /**

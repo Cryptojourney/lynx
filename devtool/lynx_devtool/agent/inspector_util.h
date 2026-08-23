@@ -7,8 +7,6 @@
 
 #include <string>
 
-// Transitional re-export for existing users of inspector_util.h.
-#include "devtool/base_devtool/native/public/cdp_error_code.h"
 #include "third_party/jsoncpp/include/json/json.h"
 
 namespace lynx {

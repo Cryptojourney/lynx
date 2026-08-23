@@ -307,12 +307,6 @@ TEST_F(BaseDevToolTest, MessageSenderResponseHelpers) {
   EXPECT_EQ(response["error"]["message"].asString(), "Test error message");
   EXPECT_FALSE(response.isMember("result"));
 
-  sender->SendErrorResponse(789, "Legacy error message");
-  ASSERT_TRUE(reader.parse(receiver.received_message_.second, response));
-  EXPECT_EQ(response["id"].asInt64(), 789);
-  EXPECT_EQ(response["error"]["code"].asInt(), -32601);
-  EXPECT_EQ(response["error"]["message"].asString(), "Legacy error message");
-
   EXPECT_EQ(static_cast<int32_t>(devtool::CDPErrorCode::kSessionNotFound),
             -32001);
 }
