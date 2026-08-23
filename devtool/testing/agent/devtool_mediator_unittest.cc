@@ -181,7 +181,7 @@ TEST_F(DevToolMediatorTest, IOReadInvalidStreamHandleCase) {
       devtool::MockReceiver::GetInstance().received_message_.second, res);
   EXPECT_TRUE(is_valid_json);
   EXPECT_EQ(res["error"]["code"].asInt(),
-            static_cast<int32_t>(devtool::CDPErrorCode::kMethodNotFound));
+            static_cast<int32_t>(devtool::CDPErrorCode::kInvalidParams));
   EXPECT_EQ(res["error"]["message"].asString(), "Get invalid stream handle");
   EXPECT_EQ(res["id"], 1);
 }
@@ -221,7 +221,7 @@ TEST_F(DevToolMediatorTest, IOCloseInvalidStreamHandleCase) {
       devtool::MockReceiver::GetInstance().received_message_.second, res);
   EXPECT_TRUE(is_valid_json);
   EXPECT_EQ(res["error"]["code"].asInt(),
-            static_cast<int32_t>(devtool::CDPErrorCode::kMethodNotFound));
+            static_cast<int32_t>(devtool::CDPErrorCode::kInvalidParams));
   EXPECT_EQ(res["error"]["message"].asString(), "Get invalid stream handle");
   EXPECT_EQ(res["id"], 1);
 }

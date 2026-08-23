@@ -11,6 +11,7 @@
 #include "core/runtime/profile/runtime_profiler_manager.h"
 #include "core/services/recorder/recorder_controller.h"
 #include "core/services/replay/replay_controller.h"
+#include "devtool/base_devtool/native/public/cdp_error_code.h"
 #include "devtool/lynx_devtool/agent/global_devtool_platform_facade.h"
 #include "devtool/lynx_devtool/base/file_stream.h"
 #include "devtool/lynx_devtool/tracing/devtool_trace_event_def.h"
@@ -85,7 +86,8 @@ void LynxGlobalDevToolMediator::RecordingStart(
       lynx::tasm::recorder::RecorderController::StartRecord();
     });
   } else {
-    sender->SendErrorResponse(id, "Cannot find ui task runner");
+    sender->SendErrorResponse(id, CDPErrorCode::kInternalError,
+                              "Cannot find ui task runner");
     return;
   }
 
@@ -138,7 +140,8 @@ void LynxGlobalDevToolMediator::ReplayStart(
     RunOnTaskRunner(ui_task_runner_,
                     [] { lynx::tasm::replay::ReplayController::StartTest(); });
   } else {
-    sender->SendErrorResponse(id, "Cannot find ui task runner");
+    sender->SendErrorResponse(id, CDPErrorCode::kInternalError,
+                              "Cannot find ui task runner");
     return;
   }
 
@@ -161,13 +164,15 @@ void LynxGlobalDevToolMediator::ReplayEnd(
         std::string file_path = message["params"].asString();
         int stream_handle = FileStream::Open(file_path);
         if (stream_handle == -1) {
-          sender->SendErrorResponse(id, "file path doesn't exist");
+          sender->SendErrorResponse(id, CDPErrorCode::kInvalidParams,
+                                    "file path doesn't exist");
           return;
         }
         content["params"]["stream"] = std::to_string(stream_handle);
         sender->SendMessage("CDP", content);
       } else {
-        sender->SendErrorResponse(id, "Replay doesn't enable");
+        sender->SendErrorResponse(id, CDPErrorCode::kServerError,
+                                  "Replay doesn't enable");
       }
     });
   }
@@ -192,7 +197,8 @@ void LynxGlobalDevToolMediator::IORead(
   std::string handle_str = message["params"]["handle"].asString();
   if (!std::isdigit(handle_str[0])) {
     int id = static_cast<int>(message["id"].asInt64());
-    sender->SendErrorResponse(id, "Get invalid stream handle");
+    sender->SendErrorResponse(id, CDPErrorCode::kInvalidParams,
+                              "Get invalid stream handle");
     return;
   }
 
@@ -227,7 +233,7 @@ void LynxGlobalDevToolMediator::IORead(
         }
       });
     } else {
-      sender->SendErrorResponse(res["id"].asInt(),
+      sender->SendErrorResponse(res["id"].asInt(), CDPErrorCode::kInternalError,
                                 "Cannot find default task runner");
       return;
     }
@@ -243,7 +249,8 @@ void LynxGlobalDevToolMediator::IOClose(
   std::string handle_str = message["params"]["handle"].asString();
   if (!std::isdigit(handle_str[0])) {
     int id = static_cast<int>(message["id"].asInt64());
-    sender->SendErrorResponse(id, "Get invalid stream handle");
+    sender->SendErrorResponse(id, CDPErrorCode::kInvalidParams,
+                              "Get invalid stream handle");
     return;
   }
   Json::Value res;
@@ -254,7 +261,7 @@ void LynxGlobalDevToolMediator::IOClose(
       sender->SendMessage("CDP", res);
     });
   } else {
-    sender->SendErrorResponse(res["id"].asInt(),
+    sender->SendErrorResponse(res["id"].asInt(), CDPErrorCode::kInternalError,
                               "Cannot find default task runner");
     return;
   }
@@ -295,6 +302,7 @@ void LynxGlobalDevToolMediator::MemoryGetAllMemoryUsage(
     const Json::Value& message) {
   if (!default_task_runner_) {
     sender->SendErrorResponse(message["id"].asInt64(),
+                              CDPErrorCode::kInternalError,
                               "Cannot find default task runner");
     return;
   }
@@ -303,7 +311,8 @@ void LynxGlobalDevToolMediator::MemoryGetAllMemoryUsage(
     int64_t timeout_ms = 0;
     std::string error_message;
     if (!ParseMemoryUsageTimeoutMs(message, timeout_ms, error_message)) {
-      sender->SendErrorResponse(id, error_message);
+      sender->SendErrorResponse(id, CDPErrorCode::kInvalidParams,
+                                error_message);
       return;
     }
 
@@ -317,7 +326,8 @@ void LynxGlobalDevToolMediator::MemoryGetAllMemoryUsage(
           // ordering stays consistent with the other global DevTool commands.
           auto send_response = [sender, id, result_json, error_message]() {
             if (!error_message.empty()) {
-              sender->SendErrorResponse(id, error_message);
+              sender->SendErrorResponse(id, CDPErrorCode::kServerError,
+                                        error_message);
               return;
             }
 
@@ -328,7 +338,8 @@ void LynxGlobalDevToolMediator::MemoryGetAllMemoryUsage(
             // to construct protocol envelopes or know the request id.
             if (!reader.parse(result_json, result, false) ||
                 !result.isObject()) {
-              sender->SendErrorResponse(id, "Invalid memory usage result JSON");
+              sender->SendErrorResponse(id, CDPErrorCode::kInternalError,
+                                        "Invalid memory usage result JSON");
               return;
             }
 
@@ -382,11 +393,13 @@ void LynxGlobalDevToolMediator::TracingStart(
 
       int id = static_cast<int>(message["id"].asInt64());
       if (!lynx::tasm::LynxEnv::GetInstance().IsDebugModeEnabled()) {
-        sender->SendErrorResponse(id, "Tracing not enabled");
+        sender->SendErrorResponse(id, CDPErrorCode::kServerError,
+                                  "Tracing not enabled");
         return;
       }
       if (this->tracing_session_id_ > 0) {
-        sender->SendErrorResponse(id, "Tracing already started");
+        sender->SendErrorResponse(id, CDPErrorCode::kServerError,
+                                  "Tracing already started");
         return;
       }
       LOGI("start tracing");
@@ -469,7 +482,8 @@ void LynxGlobalDevToolMediator::TracingStart(
       auto controller =
           GlobalDevToolPlatformFacade::GetInstance().GetTraceController();
       if (controller == nullptr) {
-        sender->SendErrorResponse(id, "Failed to get trace controller");
+        sender->SendErrorResponse(id, CDPErrorCode::kInternalError,
+                                  "Failed to get trace controller");
         return;
       }
       if (config->enable_memory_trace) {
@@ -514,7 +528,8 @@ void LynxGlobalDevToolMediator::TracingStart(
 
         sender->SendMessage("CDP", res);
       } else {
-        sender->SendErrorResponse(id, "Failed to start tracing");
+        sender->SendErrorResponse(id, CDPErrorCode::kServerError,
+                                  "Failed to start tracing");
       }
     });
   }
@@ -528,14 +543,16 @@ void LynxGlobalDevToolMediator::TracingEnd(
       int id = static_cast<int>(message["id"].asInt64());
       LOGI("End tracing");
       if (this->tracing_session_id_ <= 0) {
-        sender->SendErrorResponse(id, "Tracing is not started");
+        sender->SendErrorResponse(id, CDPErrorCode::kServerError,
+                                  "Tracing is not started");
         return;
       }
 
       auto controller =
           GlobalDevToolPlatformFacade::GetInstance().GetTraceController();
       if (controller == nullptr) {
-        sender->SendErrorResponse(id, "Failed to get trace controller");
+        sender->SendErrorResponse(id, CDPErrorCode::kInternalError,
+                                  "Failed to get trace controller");
         return;
       }
       sender->SendOKResponse(static_cast<int>(message["id"].asInt64()));
@@ -556,7 +573,8 @@ void LynxGlobalDevToolMediator::SetStartupTracingConfig(
       auto controller =
           GlobalDevToolPlatformFacade::GetInstance().GetTraceController();
       if (controller == nullptr) {
-        sender->SendErrorResponse(id, "Failed to get trace controller");
+        sender->SendErrorResponse(id, CDPErrorCode::kInternalError,
+                                  "Failed to get trace controller");
         return;
       }
       const auto& params = message["params"];
@@ -565,7 +583,8 @@ void LynxGlobalDevToolMediator::SetStartupTracingConfig(
         controller->SetStartupTracingConfig(config.asString());
         sender->SendOKResponse(id);
       } else {
-        sender->SendErrorResponse(id, "Set Startup Tracing config is null");
+        sender->SendErrorResponse(id, CDPErrorCode::kInvalidParams,
+                                  "Set Startup Tracing config is null");
       }
     });
   }
@@ -580,7 +599,8 @@ void LynxGlobalDevToolMediator::GetStartupTracingConfig(
       auto controller =
           GlobalDevToolPlatformFacade::GetInstance().GetTraceController();
       if (controller == nullptr) {
-        sender->SendErrorResponse(id, "Failed to get trace controller");
+        sender->SendErrorResponse(id, CDPErrorCode::kInternalError,
+                                  "Failed to get trace controller");
         return;
       }
       const auto config = controller->GetStartupTracingConfig();
@@ -603,7 +623,8 @@ void LynxGlobalDevToolMediator::GetStartupTracingFile(
       auto controller =
           GlobalDevToolPlatformFacade::GetInstance().GetTraceController();
       if (controller == nullptr) {
-        sender->SendErrorResponse(id, "Failed to get trace controller");
+        sender->SendErrorResponse(id, CDPErrorCode::kInternalError,
+                                  "Failed to get trace controller");
         return;
       }
 
@@ -620,9 +641,11 @@ void LynxGlobalDevToolMediator::GetStartupTracingFile(
       } else {
         bool isTracingStarted = controller->IsTracingStarted();
         if (isTracingStarted) {
-          sender->SendErrorResponse(id, "Startup Tracing is running");
+          sender->SendErrorResponse(id, CDPErrorCode::kServerError,
+                                    "Startup Tracing is running");
         } else {
-          sender->SendErrorResponse(id, "Failed to get startup tracing file");
+          sender->SendErrorResponse(id, CDPErrorCode::kServerError,
+                                    "Failed to get startup tracing file");
         }
       }
     });
@@ -650,9 +673,11 @@ void LynxGlobalDevToolMediator::TakeVMSnapshotByUrl(
             return;
           }
         }
-        sender->SendErrorResponse(id, "Argument error");
+        sender->SendErrorResponse(id, CDPErrorCode::kInvalidParams,
+                                  "Argument error");
       } else {
-        sender->SendErrorResponse(id, "Tracing is not started");
+        sender->SendErrorResponse(id, CDPErrorCode::kServerError,
+                                  "Tracing is not started");
       }
     });
   }

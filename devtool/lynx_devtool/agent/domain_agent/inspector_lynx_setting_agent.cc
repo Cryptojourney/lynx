@@ -6,6 +6,7 @@
 
 #include <utility>
 
+#include "devtool/base_devtool/native/public/cdp_error_code.h"
 #include "devtool/lynx_devtool/agent/global_devtool_platform_facade.h"
 #include "devtool/lynx_devtool/agent/lynx_devtool_mediator_base.h"
 
@@ -88,14 +89,15 @@ void InspectorLynxSettingAgent::HandleKeyRequest(
   const Json::Value& params = message["params"];
   if (!params.isObject() || !params["key"].isString() ||
       params["key"].asString().empty()) {
-    sender->SendErrorResponse(id, "Invalid params: expected string key");
+    sender->SendErrorResponse(id, CDPErrorCode::kInvalidParams,
+                              "Invalid params: expected string key");
     return;
   }
 
   LynxSettingRequest request{method, params["key"].asString(), ""};
   if (requires_value) {
     if (!params["value"].isString()) {
-      sender->SendErrorResponse(id,
+      sender->SendErrorResponse(id, CDPErrorCode::kInvalidParams,
                                 "Invalid params: expected string mock value");
       return;
     }
@@ -111,7 +113,8 @@ void InspectorLynxSettingAgent::HandleRequest(
   auto task_runner =
       LynxDevToolMediatorBase::GetDevToolsThread().GetTaskRunner();
   if (!task_runner) {
-    sender->SendErrorResponse(id, "Cannot find default task runner");
+    sender->SendErrorResponse(id, CDPErrorCode::kInternalError,
+                              "Cannot find default task runner");
     return;
   }
 
@@ -124,14 +127,15 @@ void InspectorLynxSettingAgent::HandleRequest(
                                       const std::string& error_message) {
               auto send_response = [sender, id, result_json, error_message]() {
                 if (!error_message.empty()) {
-                  sender->SendErrorResponse(id, error_message);
+                  sender->SendErrorResponse(id, CDPErrorCode::kServerError,
+                                            error_message);
                   return;
                 }
                 Json::Value result;
                 Json::Reader reader;
                 if (!reader.parse(result_json, result, false) ||
                     !result.isObject()) {
-                  sender->SendErrorResponse(id,
+                  sender->SendErrorResponse(id, CDPErrorCode::kInternalError,
                                             "Invalid LynxSetting result JSON");
                   return;
                 }

@@ -6,6 +6,7 @@
 
 #include "core/renderer/dom/element_manager.h"
 #include "core/runtime/lepus/json_parser.h"
+#include "devtool/base_devtool/native/public/cdp_error_code.h"
 #include "devtool/base_devtool/native/public/devtool_status.h"
 #include "devtool/lynx_devtool/agent/inspector_util.h"
 #include "devtool/lynx_devtool/agent/lynx_devtool_mediator.h"
@@ -431,6 +432,7 @@ void InspectorUIExecutor::LynxGetRectToWindow(
   auto dict = devtool_platform_facade_->GetRectToWindow();
   if (dict.size() < 4) {
     sender->SendErrorResponse(message["id"].asInt64(),
+                              CDPErrorCode::kServerError,
                               "Lynx.getRectToWindow is unavailable");
     return;
   }
@@ -613,7 +615,7 @@ void InspectorUIExecutor::TemplateGetTemplateJsInfo(
     response["id"] = id;
     sender->SendMessage("CDP", response);
   } else {
-    sender->SendErrorResponse(id,
+    sender->SendErrorResponse(id, CDPErrorCode::kInvalidParams,
                               "Params must have offset and size properties");
   }
 }

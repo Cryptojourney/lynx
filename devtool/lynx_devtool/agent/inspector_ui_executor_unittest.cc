@@ -221,7 +221,7 @@ TEST_F(InspectorUIExecutorTest, GetRectToWindowReturnsErrorWhenUnavailable) {
   ui_executor_->LynxGetRectToWindow(message_sender_, message);
 
   EXPECT_EQ(devtool::MockReceiver::GetInstance().received_message_.second,
-            "{\n   \"error\" : {\n      \"code\" : -32601,\n"
+            "{\n   \"error\" : {\n      \"code\" : -32000,\n"
             "      \"message\" : \"Lynx.getRectToWindow is unavailable\"\n"
             "   },\n   \"id\" : 42\n}\n");
 }

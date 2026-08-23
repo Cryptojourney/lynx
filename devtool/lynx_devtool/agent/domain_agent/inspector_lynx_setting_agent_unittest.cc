@@ -11,6 +11,7 @@
 #include <utility>
 
 #include "core/base/threading/task_runner_manufactor.h"
+#include "devtool/base_devtool/native/public/cdp_error_code.h"
 #include "devtool/base_devtool/native/public/message_sender.h"
 #include "devtool/testing/mock/global_devtool_platform_facade_mock.h"
 #include "third_party/googletest/googletest/include/gtest/gtest.h"
@@ -129,6 +130,8 @@ TEST_F(InspectorLynxSettingAgentTest, RejectsMissingKey) {
   Json::Value response =
       Dispatch("LynxSetting.getValue", Json::Value(Json::objectValue));
 
+  EXPECT_EQ(response["error"]["code"].asInt(),
+            static_cast<int32_t>(CDPErrorCode::kInvalidParams));
   EXPECT_EQ(response["error"]["message"].asString(),
             "Invalid params: expected string key");
 }
@@ -140,6 +143,8 @@ TEST_F(InspectorLynxSettingAgentTest, RejectsNonStringMockValue) {
 
   Json::Value response = Dispatch("LynxSetting.setMockValue", params);
 
+  EXPECT_EQ(response["error"]["code"].asInt(),
+            static_cast<int32_t>(CDPErrorCode::kInvalidParams));
   EXPECT_EQ(response["error"]["message"].asString(),
             "Invalid params: expected string mock value");
 }
@@ -150,6 +155,8 @@ TEST_F(InspectorLynxSettingAgentTest, ForwardsPlatformError) {
 
   Json::Value response = Dispatch("LynxSetting.clearMockValues");
 
+  EXPECT_EQ(response["error"]["code"].asInt(),
+            static_cast<int32_t>(CDPErrorCode::kServerError));
   EXPECT_EQ(response["error"]["message"].asString(),
             "Failed to persist mock value");
 }
@@ -160,6 +167,8 @@ TEST_F(InspectorLynxSettingAgentTest, RejectsInvalidPlatformJson) {
 
   Json::Value response = Dispatch("LynxSetting.getFetchInfo");
 
+  EXPECT_EQ(response["error"]["code"].asInt(),
+            static_cast<int32_t>(CDPErrorCode::kInternalError));
   EXPECT_EQ(response["error"]["message"].asString(),
             "Invalid LynxSetting result JSON");
 }
@@ -167,6 +176,8 @@ TEST_F(InspectorLynxSettingAgentTest, RejectsInvalidPlatformJson) {
 TEST_F(InspectorLynxSettingAgentTest, RejectsUnknownMethod) {
   Json::Value response = Dispatch("LynxSetting.unknown");
 
+  EXPECT_EQ(response["error"]["code"].asInt(),
+            static_cast<int32_t>(CDPErrorCode::kMethodNotFound));
   EXPECT_EQ(response["error"]["message"].asString(),
             "Not implemented: LynxSetting.unknown");
 }
