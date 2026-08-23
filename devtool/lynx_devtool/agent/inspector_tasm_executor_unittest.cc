@@ -1182,7 +1182,8 @@ TEST_F(InspectorTasmExecutorTest,
   ASSERT_TRUE(reader.parse(
       devtool::MockReceiver::GetInstance().received_message_.second, res));
   EXPECT_EQ(res["id"], 11);
-  EXPECT_EQ(res["result"]["error"]["code"], -32000);
+  EXPECT_EQ(res["result"]["error"]["code"],
+            static_cast<int32_t>(devtool::CDPErrorCode::kServerError));
   EXPECT_EQ(res["result"]["error"]["message"].asString(),
             "Could not compute box model.");
 }
@@ -1591,7 +1592,8 @@ TEST_F(InspectorTasmExecutorTest, SearchProtocolUsesStringSearchIdCase) {
       get_after_discard_response);
   EXPECT_TRUE(is_valid);
   EXPECT_TRUE(get_after_discard_response.isMember("error"));
-  EXPECT_EQ(get_after_discard_response["error"]["code"], 32000);
+  EXPECT_EQ(get_after_discard_response["error"]["code"],
+            static_cast<int32_t>(devtool::CDPErrorCode::kInvalidParams));
 }
 
 }  // namespace testing

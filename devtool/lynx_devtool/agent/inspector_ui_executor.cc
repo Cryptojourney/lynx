@@ -387,7 +387,7 @@ void InspectorUIExecutor::SetUIStyle(
 
   if (ret == -1) {
     Json::Value error = Json::Value(Json::ValueType::objectValue);
-    error["code"] = Json::Value(-32000);
+    error["code"] = static_cast<int32_t>(CDPErrorCode::kServerError);
     error["message"] = Json::Value("set ui style fail");
     content["error"] = error;
   }

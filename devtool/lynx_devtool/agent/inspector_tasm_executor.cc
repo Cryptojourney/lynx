@@ -238,7 +238,7 @@ Json::Value ConvertBoxModelToJson(const std::vector<double>& box_model,
 Json::Value BuildBoxModelError() {
   Json::Value res(Json::ValueType::objectValue);
   Json::Value error = Json::Value(Json::ValueType::objectValue);
-  error["code"] = Json::Value(-32000);
+  error["code"] = static_cast<int32_t>(CDPErrorCode::kServerError);
   error["message"] = Json::Value("Could not compute box model.");
   res["error"] = error;
   return res;
@@ -1666,10 +1666,10 @@ void InspectorTasmExecutor::GetSearchResults(
     content["nodeIds"] = nodeIds;
     response["result"] = content;
   } else {
-    Json::Value error(Json::ValueType::objectValue);
-    error["code"] = 32000;
-    error["message"] = "SearchId not found.";
-    response["error"] = error;
+    sender->SendErrorResponse(message["id"].asInt64(),
+                              CDPErrorCode::kInvalidParams,
+                              "SearchId not found.");
+    return;
   }
   response["id"] = message["id"].asInt64();
   sender->SendMessage("CDP", response);
@@ -1686,10 +1686,10 @@ void InspectorTasmExecutor::DiscardSearchResults(
     search_results_.erase(searchId);
     response["result"] = content;
   } else {
-    Json::Value error(Json::ValueType::objectValue);
-    error["code"] = 32000;
-    error["message"] = "SearchId not found.";
-    response["error"] = error;
+    sender->SendErrorResponse(message["id"].asInt64(),
+                              CDPErrorCode::kInvalidParams,
+                              "SearchId not found.");
+    return;
   }
   response["id"] = message["id"].asInt64();
   sender->SendMessage("CDP", response);
@@ -1728,13 +1728,9 @@ void InspectorTasmExecutor::ScrollIntoViewIfNeeded(
     current_element = current_element->parent();
   }
   if (current_element == nullptr) {
-    Json::Value error(Json::ValueType::objectValue);
-    error["code"] = Json::Value(-32000);
-    ;
-    error["message"] = Json::Value("Element not found.");
-    response["error"] = error;
-    response["id"] = message["id"].asInt64();
-    sender->SendMessage("CDP", response);
+    sender->SendErrorResponse(message["id"].asInt64(),
+                              CDPErrorCode::kInvalidParams,
+                              "Element not found.");
     return;
   }
   auto devtool_mediator = devtool_mediator_wp_.lock();
@@ -2006,7 +2002,7 @@ void InspectorTasmExecutor::GetMatchedStylesForNode(
     content = ElementHelper::GetMatchedStylesForNode(ptr);
   } else {
     Json::Value error = Json::Value(Json::ValueType::objectValue);
-    error["code"] = Json::Value(-32000);
+    error["code"] = static_cast<int32_t>(CDPErrorCode::kServerError);
     error["message"] = Json::Value("Node is not an Element");
     content["error"] = error;
   }
@@ -2136,7 +2132,7 @@ void InspectorTasmExecutor::GetStyleSheetText(
     content = ElementHelper::GetStyleSheetText(ptr, style_sheet_id);
   } else {
     Json::Value error = Json::Value(Json::ValueType::objectValue);
-    error["code"] = Json::Value(-32000);
+    error["code"] = static_cast<int32_t>(CDPErrorCode::kServerError);
     error["message"] = Json::Value("Node is not an Element");
     content["error"] = error;
   }
@@ -2500,7 +2496,7 @@ void InspectorTasmExecutor::HighlightNode(
         !ElementInspector::HasDataModel(current_node) ||
         ElementInspector::IsNeedEraseId(current_node)) {
       Json::Value error = Json::Value(Json::ValueType::objectValue);
-      error["code"] = Json::Value(-32000);
+      error["code"] = static_cast<int32_t>(CDPErrorCode::kServerError);
       error["message"] = Json::Value("Node is not an Element");
       content["error"] = error;
     } else {

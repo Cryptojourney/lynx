@@ -21,6 +21,7 @@
 #include "core/renderer/css/parser/css_string_parser.h"
 #include "core/renderer/css/unit_handler.h"
 #include "core/renderer/dom/style_resolver.h"
+#include "devtool/base_devtool/native/public/cdp_error_code.h"
 #include "devtool/lynx_devtool/agent/inspector_util.h"
 #include "devtool/lynx_devtool/element/helper_util.h"
 #include "devtool/lynx_devtool/element/inspector_css_helper.h"
@@ -789,7 +790,7 @@ Json::Value ElementHelper::GetMatchedStylesForNode(Element* ptr) {
 
   } else {
     Json::Value error = Json::Value(Json::ValueType::objectValue);
-    error["code"] = Json::Value(-32000);
+    error["code"] = static_cast<int32_t>(CDPErrorCode::kServerError);
     error["message"] = Json::Value("Node is not an Element");
     content["error"] = error;
   }
@@ -960,7 +961,7 @@ Json::Value ElementHelper::GetInlineStyleOfNode(Element* ptr) {
     }
   } else {
     Json::Value error = Json::Value(Json::ValueType::objectValue);
-    error["code"] = Json::Value(-32000);
+    error["code"] = static_cast<int32_t>(CDPErrorCode::kServerError);
     error["message"] = Json::Value("Node is not an Element");
     content["error"] = error;
   }
@@ -1007,7 +1008,7 @@ Json::Value ElementHelper::GetBackGroundColorsOfNode(Element* ptr) {
     content["computedFontWeight"] = dict.at("font-weight");
   } else {
     Json::Value error = Json::Value(Json::ValueType::objectValue);
-    error["code"] = Json::Value(-32000);
+    error["code"] = static_cast<int32_t>(CDPErrorCode::kServerError);
     error["message"] = Json::Value("Node is not an Element");
     content["error"] = error;
   }
@@ -1881,7 +1882,7 @@ Json::Value ElementHelper::AddRule(Element* ptr,
     css_rules.emplace_back(new_css_rule);
   } else {
     Json::Value error = Json::Value(Json::ValueType::objectValue);
-    error["code"] = Json::Value(-32000);
+    error["code"] = static_cast<int32_t>(CDPErrorCode::kInvalidParams);
     error["message"] = Json::Value("SyntaxError Rule text is not valid.");
     content["error"] = error;
   }

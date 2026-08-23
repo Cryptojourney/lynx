@@ -49,7 +49,8 @@ std::string WhiteBoardInspectorDelegate::SetSharedData(
   sp->SetSharedData(key, value, error_code, error_msg);
 
   if (error_code != 0) {
-    return GenErrorMessage(message_id, error_code, error_msg);
+    return GenErrorMessage(message_id, static_cast<CDPErrorCode>(error_code),
+                           error_msg);
   }
 
   return GenResponseMessage(message_id,
@@ -71,7 +72,8 @@ std::string WhiteBoardInspectorDelegate::GetSharedData(
   sp->GetSharedData(data, error_code, error_msg);
 
   if (error_code != 0) {
-    return GenErrorMessage(message_id, error_code, error_msg);
+    return GenErrorMessage(message_id, static_cast<CDPErrorCode>(error_code),
+                           error_msg);
   }
 
   Json::Value content(Json::ValueType::objectValue);
@@ -103,7 +105,8 @@ std::string WhiteBoardInspectorDelegate::RemoveSharedData(
   sp->RemoveSharedData(key, error_code, error_msg);
 
   if (error_code != 0) {
-    return GenErrorMessage(message_id, error_code, error_msg);
+    return GenErrorMessage(message_id, static_cast<CDPErrorCode>(error_code),
+                           error_msg);
   }
 
   return GenResponseMessage(message_id,
@@ -123,7 +126,8 @@ std::string WhiteBoardInspectorDelegate::Clear(const Json::Value& message) {
   sp->ClearSharedData(error_code, error_msg);
 
   if (error_code != 0) {
-    return GenErrorMessage(message_id, error_code, error_msg);
+    return GenErrorMessage(message_id, static_cast<CDPErrorCode>(error_code),
+                           error_msg);
   }
 
   return GenResponseMessage(message_id,
@@ -175,10 +179,10 @@ Json::Value WhiteBoardInspectorDelegate::GenEventMessage(
 }
 
 std::string WhiteBoardInspectorDelegate::GenErrorMessage(
-    int message_id, int code, const std::string& message) {
+    int message_id, CDPErrorCode code, const std::string& message) {
   Json::Value response(Json::ValueType::objectValue);
   Json::Value error(Json::ValueType::objectValue);
-  error["code"] = code;
+  error["code"] = static_cast<int32_t>(code);
   error["message"] = message;
   response["id"] = message_id;
   response["error"] = error;

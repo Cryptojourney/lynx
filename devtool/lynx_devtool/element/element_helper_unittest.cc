@@ -30,6 +30,7 @@
 #include "core/renderer/dom/vdom/radon/radon_component.h"
 #include "core/renderer/tasm/react/testing/mock_painting_context.h"
 #include "core/shell/testing/mock_tasm_delegate.h"
+#include "devtool/base_devtool/native/public/cdp_error_code.h"
 #include "devtool/lynx_devtool/element/element_inspector.h"
 #include "devtool/lynx_devtool/element/helper_util.h"
 #include "third_party/googletest/googletest/include/gtest/gtest.h"
@@ -573,7 +574,7 @@ TEST_F(ElementHelperTest, GetStyleSheetAsTextOfNodeTest) {
       lynx::devtool::ElementHelper::GetBackGroundColorsOfNode(nullptr);
   Json::Value error = Json::Value(Json::ValueType::objectValue);
   Json::Value content = Json::Value(Json::ValueType::objectValue);
-  error["code"] = Json::Value(-32000);
+  error["code"] = static_cast<int32_t>(CDPErrorCode::kServerError);
   error["message"] = Json::Value("Node is not an Element");
   content["error"] = error;
   EXPECT_EQ(res, content);
@@ -1984,7 +1985,7 @@ TEST_F(ElementHelperTest, GetBackGroundColorsOfNodeTest) {
       lynx::devtool::ElementHelper::GetBackGroundColorsOfNode(nullptr);
   Json::Value error = Json::Value(Json::ValueType::objectValue);
   Json::Value content = Json::Value(Json::ValueType::objectValue);
-  error["code"] = Json::Value(-32000);
+  error["code"] = static_cast<int32_t>(CDPErrorCode::kServerError);
   error["message"] = Json::Value("Node is not an Element");
   content["error"] = error;
   EXPECT_EQ(res, content);

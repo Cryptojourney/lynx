@@ -5,6 +5,7 @@
 #include "devtool/lynx_devtool/agent/inspector_default_executor.h"
 
 #include "base/include/log/logging.h"
+#include "devtool/base_devtool/native/public/cdp_error_code.h"
 #include "devtool/lynx_devtool/agent/inspector_util.h"
 
 namespace lynx {
@@ -50,13 +51,9 @@ void InspectorDefaultExecutor::LynxSetTraceMode(
   LOGW(
       "SetTraceMode is no longer supported. Please use global messages to "
       "access certain settings.");
-  Json::Value response(Json::ValueType::objectValue);
-  Json::Value error(Json::ValueType::objectValue);
-  error["code"] = -32601;  // JSON-RPC standard code for Method not found
-  error["message"] = "SetTraceMode is deprecated. Use global messages.";
-  response["error"] = error;
-  response["id"] = message["id"].asInt64();
-  sender->SendMessage("CDP", response);
+  sender->SendErrorResponse(message["id"].asInt64(),
+                            CDPErrorCode::kMethodNotFound,
+                            "SetTraceMode is deprecated. Use global messages.");
 }
 
 void InspectorDefaultExecutor::LynxGetVersion(

@@ -7,6 +7,7 @@
 
 #include <memory>
 
+#include "devtool/base_devtool/native/public/cdp_error_code.h"
 #include "devtool/lynx_devtool/shared_data/white_board_inspector_impl.h"
 #include "third_party/jsoncpp/include/json/json.h"
 
@@ -44,7 +45,7 @@ class WhiteBoardInspectorDelegate {
   std::string GenResponseMessage(int message_id, const Json::Value& result);
   Json::Value GenEventMessage(const std::string& method,
                               const Json::Value& params);
-  std::string GenErrorMessage(int message_id, int code,
+  std::string GenErrorMessage(int message_id, CDPErrorCode code,
                               const std::string& message);
 
   bool enabled_{false};
