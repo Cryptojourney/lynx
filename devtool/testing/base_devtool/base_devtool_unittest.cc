@@ -82,6 +82,74 @@ TEST_F(BaseDevToolTest, BaseDevToolRegister) {
                   "method") != std::string::npos);
 }
 
+TEST_F(BaseDevToolTest, CDPParseError) {
+  auto sender = std::make_shared<devtool::MessageSenderMock>();
+  auto& receiver = devtool::MockReceiver::GetInstance();
+  receiver.ResetAll();
+
+  mock_devtool_->DispatchMessage(sender, "CDP", R"({"id":1,)");
+
+  Json::Reader reader;
+  Json::Value response;
+  ASSERT_TRUE(reader.parse(receiver.received_message_.second, response));
+  EXPECT_EQ(response["error"]["code"].asInt(),
+            static_cast<int32_t>(devtool::CDPErrorCode::kParseError));
+  EXPECT_EQ(response["error"]["message"].asString(), "Invalid JSON");
+  EXPECT_FALSE(response.isMember("id"));
+}
+
+TEST_F(BaseDevToolTest, CDPInvalidRequestEnvelope) {
+  struct InvalidRequestCase {
+    const char* request;
+    bool has_id;
+    int64_t id;
+  };
+  const InvalidRequestCase test_cases[] = {
+      {R"([])", false, 0},
+      {R"({})", false, 0},
+      {R"({"id":"1","method":"Test.method"})", false, 0},
+      {R"({"id":2})", true, 2},
+      {R"({"id":3,"method":""})", true, 3},
+      {R"({"id":4,"method":"Test.method","params":[]})", true, 4},
+      {R"({"id":6,"method":"Test.method","sessionId":1})", true, 6},
+      {R"({"id":7,"method":"Test.method","unexpected":true})", true, 7},
+  };
+
+  auto sender = std::make_shared<devtool::MessageSenderMock>();
+  auto& receiver = devtool::MockReceiver::GetInstance();
+  for (const auto& test_case : test_cases) {
+    SCOPED_TRACE(test_case.request);
+    receiver.ResetAll();
+    mock_devtool_->DispatchMessage(sender, "CDP", test_case.request);
+
+    Json::Reader reader;
+    Json::Value response;
+    ASSERT_TRUE(reader.parse(receiver.received_message_.second, response));
+    EXPECT_EQ(response["error"]["code"].asInt(),
+              static_cast<int32_t>(devtool::CDPErrorCode::kInvalidRequest));
+    EXPECT_EQ(response.isMember("id"), test_case.has_id);
+    if (test_case.has_id) {
+      EXPECT_EQ(response["id"].asInt64(), test_case.id);
+    }
+  }
+}
+
+TEST_F(BaseDevToolTest, CDPNullParamsAccepted) {
+  mock_devtool_->RegisterAgent("MockAgent",
+                               std::make_unique<devtool::MockBaseAgent>());
+  auto& receiver = devtool::MockReceiver::GetInstance();
+  receiver.ResetAll();
+
+  mock_devtool_->DispatchMessage(
+      std::make_shared<devtool::MessageSenderMock>(), "CDP",
+      R"({"id":5,"method":"MockAgent.test","params":null})");
+
+  Json::Reader reader;
+  Json::Value request;
+  ASSERT_TRUE(reader.parse(receiver.received_json_, request));
+  EXPECT_TRUE(request["params"].isNull());
+}
+
 TEST_F(BaseDevToolTest, BaseDevToolRegisterMultipleThread) {
   // This test case only verifies if multiple threads can register and
   // dispatch messages simultaneously without crashing
@@ -306,6 +374,13 @@ TEST_F(BaseDevToolTest, MessageSenderResponseHelpers) {
   EXPECT_EQ(response["error"]["code"].asInt(), -32602);
   EXPECT_EQ(response["error"]["message"].asString(), "Test error message");
   EXPECT_FALSE(response.isMember("result"));
+
+  sender->SendErrorNotification(devtool::CDPErrorCode::kParseError,
+                                "Invalid JSON");
+  ASSERT_TRUE(reader.parse(receiver.received_message_.second, response));
+  EXPECT_EQ(response["error"]["code"].asInt(), -32700);
+  EXPECT_EQ(response["error"]["message"].asString(), "Invalid JSON");
+  EXPECT_FALSE(response.isMember("id"));
 
   EXPECT_EQ(static_cast<int32_t>(devtool::CDPErrorCode::kSessionNotFound),
             -32001);

@@ -15,12 +15,71 @@
 namespace lynx {
 namespace devtool {
 
+namespace {
+
+constexpr char kCDPMessageType[] = "CDP";
+
+void SendInvalidRequest(const std::shared_ptr<MessageSender>& sender,
+                        const Json::Value& message,
+                        const std::string& error_message) {
+  if (message.isObject() && message["id"].isInt64()) {
+    sender->SendErrorResponse(message["id"].asInt64(),
+                              CDPErrorCode::kInvalidRequest, error_message);
+    return;
+  }
+  sender->SendErrorNotification(CDPErrorCode::kInvalidRequest, error_message);
+}
+
+bool ValidateCDPMessage(const std::shared_ptr<MessageSender>& sender,
+                        const Json::Value& message) {
+  if (!message.isObject()) {
+    SendInvalidRequest(sender, message, "Message must be an object");
+    return false;
+  }
+  if (!message.isMember("id") || !message["id"].isInt64()) {
+    SendInvalidRequest(sender, message,
+                       "Message must have integer 'id' property");
+    return false;
+  }
+  if (!message.isMember("method") || !message["method"].isString() ||
+      message["method"].asString().empty()) {
+    SendInvalidRequest(sender, message,
+                       "Message must have non-empty string 'method' property");
+    return false;
+  }
+  if (message.isMember("params") && !message["params"].isNull() &&
+      !message["params"].isObject()) {
+    SendInvalidRequest(sender, message,
+                       "Message 'params' property must be an object");
+    return false;
+  }
+  if (message.isMember("sessionId") && !message["sessionId"].isString()) {
+    SendInvalidRequest(sender, message,
+                       "Message 'sessionId' property must be a string");
+    return false;
+  }
+  for (const auto& property : message.getMemberNames()) {
+    if (property != "id" && property != "method" && property != "params" &&
+        property != "sessionId") {
+      SendInvalidRequest(sender, message,
+                         "Message has unknown property: " + property);
+      return false;
+    }
+  }
+  return true;
+}
+
+}  // namespace
+
 void DevToolMessageDispatcher::DispatchMessage(
     const std::shared_ptr<MessageSender>& sender, const std::string& type,
     const std::string& msg) {
   Json::Value root;
   Json::Reader reader;
   if (!reader.parse(msg, root, false)) {
+    if (type == kCDPMessageType) {
+      sender->SendErrorNotification(CDPErrorCode::kParseError, "Invalid JSON");
+    }
     return;
   }
   DispatchJsonMessage(sender, type, root);
@@ -28,6 +87,9 @@ void DevToolMessageDispatcher::DispatchMessage(
 
 void DevToolMessageDispatcher::DispatchCDPMessage(
     const std::shared_ptr<MessageSender>& sender, const Json::Value& msg) {
+  if (!ValidateCDPMessage(sender, msg)) {
+    return;
+  }
   std::string method = msg["method"].asString();
   std::string domain = method.substr(0, method.find(kDomainDot));
 
@@ -45,7 +107,7 @@ void DevToolMessageDispatcher::DispatchCDPMessage(
 void DevToolMessageDispatcher::DispatchJsonMessage(
     const std::shared_ptr<MessageSender>& sender, const std::string& type,
     const Json::Value& msg) {
-  if (type == "CDP") {
+  if (type == kCDPMessageType) {
     DispatchCDPMessage(sender, msg);
     return;
   }

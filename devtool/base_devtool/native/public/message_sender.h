@@ -38,6 +38,13 @@ class MessageSender {
     SendMessage("CDP", res);
   }
 
+  void SendErrorNotification(CDPErrorCode code, const std::string& error) {
+    Json::Value res;
+    res["error"]["code"] = static_cast<int32_t>(code);
+    res["error"]["message"] = error;
+    SendMessage("CDP", res);
+  }
+
   /**
    * Sends a message of the specified type with the given content in Json::Value
    * format.
