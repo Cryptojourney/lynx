@@ -19,6 +19,8 @@ enum class LayoutAttribute {
   // Indicates that the LayoutNode is list and needs to invoke
   // OnListElementUpdated() when it's layout updated.
   kListContainer,
+  kPropagateMinConstraints,
+  kMatchParentSize,
 };
 
 enum class ListComponentType : uint32_t {
@@ -35,6 +37,24 @@ class AttributesMap {
   }
 
   std::optional<bool> getScroll() const { return scroll_; }
+
+  // Whether a box passes its incoming minimum constraints to its content. An
+  // unset value has the same effect as false.
+  bool setPropagateMinConstraints(const std::optional<bool>& newValue) {
+    return setAttribute(propagate_min_constraints_, newValue);
+  }
+
+  std::optional<bool> getPropagateMinConstraints() const {
+    return propagate_min_constraints_;
+  }
+
+  // Whether a box child is measured after the box size is determined and
+  // matches that size. An unset value has the same effect as false.
+  bool setMatchParentSize(const std::optional<bool>& newValue) {
+    return setAttribute(match_parent_size_, newValue);
+  }
+
+  std::optional<bool> getMatchParentSize() const { return match_parent_size_; }
 
   bool setColumnCount(const std::optional<int>& newValue) {
     return setAttribute(column_count_, newValue);
@@ -60,6 +80,8 @@ class AttributesMap {
   }
 
   std::optional<bool> scroll_;
+  std::optional<bool> propagate_min_constraints_;
+  std::optional<bool> match_parent_size_;
   std::optional<int> column_count_;
   std::optional<int> list_comp_type_;
 };
