@@ -7,6 +7,7 @@
 
 #include <functional>
 #include <memory>
+#include <mutex>
 #include <vector>
 
 #include "base/include/fml/task_runner.h"
@@ -275,6 +276,8 @@ class LynxDevToolMediator
   lynx::fml::RefPtr<lynx::fml::TaskRunner> ui_task_runner_;
   lynx::fml::RefPtr<lynx::fml::TaskRunner> js_task_runner_;
 
+  std::mutex dom_state_mutex_;
+  bool dom_enabled_{false};
   std::shared_ptr<InspectorTasmExecutor> element_executor_;
   std::shared_ptr<InspectorUIExecutor> ui_executor_;
   std::shared_ptr<InspectorDefaultExecutor> devtool_executor_;
