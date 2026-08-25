@@ -249,6 +249,7 @@ class PaintingContext {
                                            bool from_layout);
 
   void FinishLayoutOperation(const std::shared_ptr<PipelineOptions>& options);
+  void FinishLayoutOperationTiming();
   void SetNeedMarkPaintEndTiming(const tasm::PipelineID& pipeline_id);
   void MarkUIOperationQueueFlushTiming(tasm::TimingKey key,
                                        const tasm::PipelineID& pipeline_id);
