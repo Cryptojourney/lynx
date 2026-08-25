@@ -10,9 +10,15 @@
 #include "base/include/geometry/rect.h"
 
 namespace lynx {
+namespace lepus {
+class Value;
+}  // namespace lepus
+
 namespace tasm {
 
 class Element;
+
+enum class PageCoordinateSpace { kWindow, kScreen };
 
 // Converts a point between Element-local border-box coordinate systems using
 // Element-owned layout state. Returns no value when Layout-in-Element is not
@@ -27,6 +33,26 @@ base::flex_optional<base::geometry::FloatPoint> ConvertPointBetweenElements(
 base::flex_optional<base::geometry::FloatRect> ConvertRectBetweenElements(
     const base::geometry::FloatRect& rect, Element* from, Element* to,
     bool clip_bounds);
+
+// Converts Element-local geometry to page window or screen coordinates. Input,
+// output, and the stored Page offset all use layout units.
+base::flex_optional<base::geometry::FloatPoint> ConvertPointToPageCoordinate(
+    const base::geometry::FloatPoint& point, Element* from,
+    PageCoordinateSpace space);
+
+base::flex_optional<base::geometry::FloatRect> ConvertRectToPageCoordinate(
+    const base::geometry::FloatRect& rect, Element* from, bool clip_bounds,
+    PageCoordinateSpace space);
+
+// Converts Element API CSS-pixel inputs to the corresponding LEPUS values.
+lepus::Value MakePointValue(float x, float y);
+lepus::Value MakeRectValue(const base::geometry::FloatRect& rect,
+                           float layouts_unit_per_px);
+lepus::Value MakePagePointValue(double x, double y, Element* from,
+                                PageCoordinateSpace space);
+lepus::Value MakePageRectValue(double left, double top, double right,
+                               double bottom, Element* from, bool clip_bounds,
+                               PageCoordinateSpace space);
 
 }  // namespace tasm
 }  // namespace lynx
